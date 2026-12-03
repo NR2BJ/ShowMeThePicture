@@ -158,6 +158,33 @@ const maxOf = (xs: (number | null)[] | undefined) => {
 	return v.length ? Math.max(...v) : null;
 };
 
+/** 현재 위치의 동네 이름 (예: '서울특별시 성산1동', '도쿄도 시부야구') — 어디로 잡혔는지 보이게.
+ *  BigDataCloud 의 브라우저용 무료 역지오코딩(키 없음). 좌표가 바뀔 때만 부르고 저장해 둔다. 실패하면 이름 없이 */
+async function placeName(p: Place): Promise<string | null> {
+	const k = `${KEY}.name.${p.lat},${p.lon}`;
+	const hit = cached<string>(k);
+	if (hit) return hit;
+	try {
+		const r = await fetch(
+			`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lon}&localityLanguage=ko`
+		);
+		if (!r.ok) return null;
+		const j = (await r.json()) as {
+			principalSubdivision?: string;
+			city?: string;
+			locality?: string;
+		};
+		const parts = [j.principalSubdivision, j.city, j.locality].filter(
+			(x, i, a): x is string => !!x && a.indexOf(x) === i
+		);
+		const name = parts.join(' ') || null;
+		if (name) store(k, name);
+		return name;
+	} catch {
+		return null;
+	}
+}
+
 /** quiet: 위치를 묻지 않는다 — 권한이 아직 '허용'이 아니면 지난번 위치로만 (재생 화면: 팝업이 떠도 첫 탭의 전체화면 전환이
  *  그 팝업을 닫아 임시 차단이 걸리므로, 위치 허용은 설정 화면에서 받는다) */
 export async function fetchWeather(wx: string, quiet = false): Promise<Weather> {
@@ -168,6 +195,7 @@ export async function fetchWeather(wx: string, quiet = false): Promise<Weather> 
 		if (!last) throw new Error('위치 권한 없음');
 		place = last;
 	} else place = await herePlace();
+	if (wx === 'here' && !place.name) place = { ...place, name: await placeName(place) };
 	const q = new URLSearchParams({
 		latitude: String(place.lat),
 		longitude: String(place.lon),

@@ -117,6 +117,18 @@
 			alive = false;
 		};
 	});
+	// 어디 날씨인지: 현재 위치면 잡힌 동네 이름(역지오코딩), 도시면 찾은 도시 이름
+	const wxWhere = $derived.by(() => {
+		const place = (wx as Weather | null)?.place;
+		return s.wx === 'here' ? `현재 위치: ${place ?? '동네 이름을 못 찾음'}` : (place ?? s.wx);
+	});
+	const wxLine = $derived.by(() => {
+		const w = wx as Weather | null;
+		if (!w) return '';
+		const r = Math.round;
+		const hl = w.hi !== null && w.lo !== null ? ` (최고 ${r(w.hi)}° / 최저 ${r(w.lo)}°)` : '';
+		return `${wxWhere} · 지금 ${r(w.temp)}°${hl}`;
+	});
 	function useCity(e: SubmitEvent) {
 		e.preventDefault();
 		const v = city.trim();
@@ -399,15 +411,13 @@
 							{#if s.wx === 'here'}<button type="button" class="chip retry" onclick={askHere}
 									>다시 묻기</button
 								>{/if}
-						{:else if wx}{wx.place ?? (s.wx === 'here' ? '현재 위치' : s.wx)} · {Math.round(
-								wx.temp
-							)}° — 30분마다 새로 받습니다
+						{:else if wx}{wxLine} — 30분마다 새로 받습니다
 						{:else if wxBusy}불러오는 중…{/if}
 					</p>
 				{/if}
 				<p class="note">
 					날씨는 Open-Meteo 에서 받습니다. 현재 위치는 기기의 위치 권한으로 잡고, 약 1km 단위로 잘라
-					보냅니다.
+					보냅니다(동네 이름은 BigDataCloud 에서 찾음).
 				</p>
 			</section>
 
