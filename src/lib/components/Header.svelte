@@ -25,6 +25,29 @@
 				{l.label}
 			</a>
 		{/each}
+		<!-- 스크린세이버: 메뉴 글자를 늘리지 않게 아이콘만 -->
+		<a
+			class="screen"
+			href="/screen"
+			title="스크린세이버"
+			aria-label="스크린세이버"
+			aria-current={page.url.pathname.startsWith('/screen') ? 'page' : undefined}
+		>
+			<svg
+				width="18"
+				height="18"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.8"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" />
+				<path d="M7 13l3-3.5 2.5 2.5 1.5-1.5 3 2.5" />
+			</svg>
+		</a>
 		<a
 			class="admin"
 			class:on={!!admin}
@@ -88,6 +111,11 @@
 	nav a[aria-current='page'] {
 		color: var(--color-ink);
 	}
+	nav .screen {
+		display: inline-flex;
+		align-self: center;
+		margin-left: 4px;
+	}
 	nav .admin {
 		display: inline-flex;
 		align-items: center;
@@ -126,8 +154,11 @@
 		nav a {
 			font-size: 17px;
 		}
-		nav .admin {
+		nav .screen {
 			margin-left: auto;
+		}
+		nav .admin {
+			margin-left: 0;
 			padding-left: 12px;
 		}
 		nav .admin span {
