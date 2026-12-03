@@ -36,9 +36,11 @@
 	// 방문 수: 관리자 브라우저는 표시만 남기고 안 센다. 관리자 페이지(로그인 화면 포함)도 안 센다.
 	$effect(() => {
 		if (data.admin) return markMe();
-		if (path.startsWith('/admin')) return;
+		// 스크린세이버 재생은 하루 종일 켜 두는 화면이라 방문으로 세지 않는다
+		if (path.startsWith('/admin') || path.startsWith('/screen/play')) return;
 		return countVisit();
 	});
+	const bare = $derived(path.startsWith('/screen/play'));
 	const abs = (p: string) => (/^https?:/.test(p) ? p : `${data.origin}${p}`);
 </script>
 
@@ -60,5 +62,5 @@
 	<link rel="canonical" href={abs(path)} />
 </svelte:head>
 
-<Header title={data.site.title} admin={data.admin} hasAbout={data.site.hasAbout} />
+{#if !bare}<Header title={data.site.title} admin={data.admin} hasAbout={data.site.hasAbout} />{/if}
 {@render children()}
