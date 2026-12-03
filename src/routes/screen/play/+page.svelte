@@ -3,7 +3,7 @@
 	// 주소에 설정이 없으면(홈 화면 아이콘으로 연 경우) 마지막으로 시작한 설정을 쓴다.
 	import { page } from '$app/state';
 	import ClockLayer from '#lib/components/clocks/ClockLayer.svelte';
-	import { inNight, parseScreen, shapeOf, type Slide } from '#lib/screen.ts';
+	import { inNight, nextBoundary, parseScreen, shapeOf, type Slide } from '#lib/screen.ts';
 	import { placeClock, type Placement } from '#lib/screenPlace.ts';
 	import { WX_EVERY, fetchWeather, lastWeather, onGeoGranted, type Weather } from '#lib/weather.ts';
 	import { onMount } from 'svelte';
@@ -111,60 +111,99 @@
 			return false;
 		}
 	}
-	function kbStyle(): string {
-		// 켄 번스: 아무 구석을 향해 8% 확대(또는 거기서 축소), 넘김 간격 + 페이드 동안
+	// 켄 번스는 꽉 채우기에서만 — 전체 보이기에선 사진이 커지며 레터박스 크기까지 계속 변해 거슬린다
+	const kbOn = s.kb && s.fit === 'cover';
+	function kbStyle(ms: number): string {
+		// 아무 구석을 향해 8% 확대(또는 거기서 축소), 다음 넘김 + 페이드까지
 		const ox = Math.round(20 + Math.random() * 60);
 		const oy = Math.round(20 + Math.random() * 60);
 		const dir = Math.random() < 0.5 ? 'kbin' : 'kbout';
-		return `transform-origin:${ox}% ${oy}%;animation:${dir} ${s.sec + FADE_MS / 1000 + 1}s linear forwards`;
+		return `transform-origin:${ox}% ${oy}%;animation:${dir} ${Math.round(ms + FADE_MS + 1000)}ms linear forwards`;
 	}
 
-	async function show(x: Slide): Promise<boolean> {
-		const token = ++seq;
+	// 넘기기 전에 미리 받아 두고(디코딩까지), 시계 자리도 미리 정한다
+	type Ready = { slide: Slide; url: string; pl: Placement };
+	async function prepare(x: Slide): Promise<Ready | null> {
 		let url = urlFor(x);
 		if (!(await decoded(url))) {
-			if (url === x.preview || !(await decoded((url = x.preview)))) return false;
+			if (url === x.preview || !(await decoded((url = x.preview)))) return null;
 		}
+		if (s.fit === 'contain' && s.mat === 'blur') await decoded(x.thumb);
 		const want = s.pos === 'auto' ? 'auto' : s.pos;
 		let pl = await placeClock(x.thumb, x.w, x.h, W, H, want);
-		// 전체 보이기면 시계는 대개 어둡게 깐 흐린 배경 위 — 밝은 글자 그대로
+		// 전체 보이기면 시계는 대개 레터박스(어두운 배경) 위 — 밝은 글자 그대로
 		if (s.fit === 'contain') pl = { ...pl, tone: 'light' };
-		if (token !== seq) return true; // 그 사이 다른 사진으로 넘어감
-		const back = 1 - front;
-		layers[back] = { slide: x, url, key: token, kb: s.kb ? kbStyle() : '' };
-		front = back;
-		place = pl;
-		current = x;
-		return true;
+		return { slide: x, url, pl };
 	}
 
+	let clearT: ReturnType<typeof setTimeout> | undefined;
+	function commit(r: Ready) {
+		const back = 1 - front;
+		const until = nextBoundary(Date.now(), s.sec, minDwell()) - Date.now();
+		layers[back] = { slide: r.slide, url: r.url, key: ++seq, kb: kbOn ? kbStyle(until) : '' };
+		front = back;
+		place = r.pl;
+		current = r.slide;
+		// 페이드가 끝나면 아래 장을 치운다 — 남겨 두면 새 사진의 레터박스로 앞 사진이 비친다
+		clearTimeout(clearT);
+		clearT = setTimeout(() => {
+			if (front === back) layers[1 - back] = null;
+		}, FADE_MS + 200);
+	}
+
+	/** 기록을 따라 한 칸 (앞으로 가는데 기록 끝이면 새로 고른다) */
+	function move(dir: 1 | -1): Slide | null {
+		if (dir < 0) return hi > 0 ? history[--hi] : null;
+		if (hi < history.length - 1) return history[++hi];
+		const x = pickNext(current);
+		if (!x) return null;
+		history.push(x);
+		if (history.length > 200) history = history.slice(-150);
+		hi = history.length - 1;
+		return x;
+	}
+	async function nextReady(dir: 1 | -1): Promise<Ready | null> {
+		for (let tries = 0; tries < 5; tries++) {
+			const x = move(dir);
+			if (!x) return null;
+			const r = await prepare(x);
+			if (r) return r;
+		}
+		return null;
+	}
+
+	// ── 넘김 시각: 시계에 맞춘다(1분이면 매분 00초). 경계 몇 초 전에 다음 사진을 준비해 두고 경계에 정확히 바꾼다 ──
 	let paused = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let gen = 0; // 손으로 넘기거나 멈추면 올라간다 — 준비 중이던 자동 넘김은 버린다
+	/** 손으로 넘긴 사진이 곧바로 바뀌지 않게: 간격의 절반(최대 20초)보다 가까운 경계는 건너뛴다 */
+	const minDwell = () => Math.min(s.sec * 500, 20_000);
 	function schedule() {
 		clearTimeout(timer);
-		if (!paused) timer = setTimeout(() => void step(1), s.sec * 1000);
+		const g = ++gen;
+		if (paused) return;
+		const at = nextBoundary(Date.now(), s.sec, minDwell());
+		const lead = Math.min(8000, s.sec * 400);
+		timer = setTimeout(() => void auto(at, g), Math.max(0, at - lead - Date.now()));
+	}
+	async function auto(at: number, g: number) {
+		const r = await nextReady(1);
+		if (g !== gen) return;
+		const wait = at - Date.now();
+		if (wait > 0) await new Promise((res) => (timer = setTimeout(res, wait)));
+		if (g !== gen) return;
+		if (r) commit(r);
+		schedule();
 	}
 	let busy = false;
 	async function step(dir: 1 | -1) {
 		if (busy) return;
 		busy = true;
+		gen++;
+		clearTimeout(timer);
 		try {
-			for (let tries = 0; tries < 5; tries++) {
-				let x: Slide | null;
-				if (dir < 0) {
-					if (hi <= 0) break;
-					x = history[--hi];
-				} else if (hi < history.length - 1) {
-					x = history[++hi];
-				} else {
-					x = pickNext(current);
-					if (!x) break;
-					history.push(x);
-					if (history.length > 200) history = history.slice(-150);
-					hi = history.length - 1;
-				}
-				if (await show(x)) break;
-			}
+			const r = await nextReady(dir);
+			if (r) commit(r);
 		} finally {
 			busy = false;
 			schedule();
@@ -351,6 +390,7 @@
 			clearInterval(wxT);
 			stopGeo();
 			clearTimeout(timer);
+			clearTimeout(clearT);
 			clearTimeout(uiTimer);
 			clearTimeout(rT);
 			window.removeEventListener('resize', onResize);
@@ -391,7 +431,11 @@
 			{#if L}
 				{#key L.key}
 					<div class="shot">
-						{#if s.fit === 'contain'}<img class="bg" src={L.slide.thumb} alt="" />{/if}
+						{#if s.fit === 'contain' && s.mat === 'blur'}<img
+								class="bg"
+								src={L.slide.thumb}
+								alt=""
+							/>{/if}
 						<img
 							class="ph"
 							class:contain={s.fit === 'contain'}
@@ -508,6 +552,7 @@
 		position: absolute;
 		inset: 0;
 		overflow: hidden;
+		background: #000;
 		animation: fadein 1.4s ease both;
 	}
 	@keyframes fadein {
@@ -526,11 +571,14 @@
 	.ph.contain {
 		object-fit: contain;
 	}
+	/* 흐린 배경은 화면보다 넉넉히 크게 — blur 는 가장자리가 투명해져, 딱 맞추면 테두리가 검게(전엔 앞 사진이) 비쳤다 */
 	.bg {
 		position: absolute;
-		inset: -6%;
-		width: 112%;
-		height: 112%;
+		inset: -20%;
+		width: 140%;
+		height: 140%;
+		/* Tailwind 기본(img max-width:100%)이 폭을 화면만큼으로 잘라 오른쪽이 비었다 — 앞 사진이 비쳐 보인 진짜 원인 */
+		max-width: none;
 		object-fit: cover;
 		filter: blur(40px) brightness(0.5) saturate(1.1);
 	}

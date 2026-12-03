@@ -182,7 +182,11 @@
 						width={sample.w}
 						height={sample.h}
 					/>
-					{#if s.fit === 'contain'}<img class="bg" src={sample.thumb} alt="" />{/if}
+					{#if s.fit === 'contain' && s.mat === 'blur'}<img
+							class="bg"
+							src={sample.thumb}
+							alt=""
+						/>{/if}
 				{:else}
 					<div class="nophoto mono">고른 범위에 사진이 없습니다</div>
 				{/if}
@@ -294,14 +298,39 @@
 						onclick={() => set({ fit: 'contain' })}>전체 보이기</button
 					>
 				</div>
-				<label class="check">
+				{#if s.fit === 'contain'}
+					<div class="chips mono" role="group" aria-label="레터박스">
+						<span class="lbl">남는 자리</span>
+						<button
+							type="button"
+							class="chip"
+							class:on={s.mat === 'blur'}
+							onclick={() => set({ mat: 'blur' })}>사진을 흐리게</button
+						>
+						<button
+							type="button"
+							class="chip"
+							class:on={s.mat === 'black'}
+							onclick={() => set({ mat: 'black' })}>검정</button
+						>
+					</div>
+				{/if}
+				<label class="check" class:off={s.fit === 'contain'}>
 					<input
 						type="checkbox"
 						checked={s.kb}
+						disabled={s.fit === 'contain'}
 						onchange={(e) => set({ kb: e.currentTarget.checked })}
 					/>
-					<span>천천히 확대·이동 <em>켄 번스</em></span>
+					<span
+						>보는 동안 사진을 천천히 확대·이동 <em>켄 번스 — 넘김 효과와는 별개, 꽉 채우기에서만</em
+						></span
+					>
 				</label>
+				<p class="note">
+					넘김은 시계에 맞춥니다 — 1분이면 매분 00초, 10초면 00·10·20…초, 5분이면 :00 :05 :10 …에
+					바뀝니다. 사진은 늘 서서히 겹쳐지며 바뀝니다.
+				</p>
 			</section>
 
 			<section>
@@ -506,9 +535,11 @@
 	}
 	.stage .bg {
 		position: absolute;
-		inset: -8%;
-		width: 116%;
-		height: 116%;
+		inset: -20%;
+		width: 140%;
+		height: 140%;
+		/* Tailwind 기본(img max-width:100%)이 폭을 화면만큼으로 잘라 오른쪽이 비었다 — 앞 사진이 비쳐 보인 진짜 원인 */
+		max-width: none;
 		object-fit: cover;
 		filter: blur(28px) brightness(0.55);
 	}
@@ -643,6 +674,10 @@
 	.check input {
 		accent-color: var(--color-amber);
 		transform: translateY(2px);
+	}
+	.check.off {
+		opacity: 0.45;
+		cursor: default;
 	}
 	.check em {
 		font-style: normal;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wordsKo } from './components/clocks/time';
-import { DEFAULTS, inNight, parseScreen, screenHref, shapeOf } from './screen';
+import { DEFAULTS, inNight, nextBoundary, parseScreen, screenHref, shapeOf } from './screen';
 
 describe('screen settings', () => {
 	it('round-trips non-default values and drops defaults', () => {
@@ -37,5 +37,15 @@ describe('screen settings', () => {
 		expect(wordsKo(new Date(2026, 0, 1, 21, 34))).toEqual(['오후', '아홉 시', '삼십사 분']);
 		expect(wordsKo(new Date(2026, 0, 1, 0, 0))).toEqual(['오전', '열두 시', '정각']);
 		expect(wordsKo(new Date(2026, 0, 1, 12, 10))).toEqual(['오후', '열두 시', '십 분']);
+	});
+	it('switches on the wall clock, not from the start', () => {
+		const at = (h: number, m: number, s: number, ms = 0) =>
+			new Date(2026, 0, 1, h, m, s, ms).getTime();
+		expect(nextBoundary(at(9, 0, 37), 60)).toBe(at(9, 1, 0));
+		expect(nextBoundary(at(9, 0, 37), 10)).toBe(at(9, 0, 40));
+		expect(nextBoundary(at(9, 3, 12), 300)).toBe(at(9, 5, 0));
+		expect(nextBoundary(at(9, 0, 0), 60)).toBe(at(9, 1, 0));
+		// 손으로 넘긴 직후: 30초 안의 경계는 건너뜀
+		expect(nextBoundary(at(9, 0, 50), 60, 30_000)).toBe(at(9, 2, 0));
 	});
 });

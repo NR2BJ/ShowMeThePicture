@@ -46,6 +46,8 @@ export type ScreenSettings = {
 	/** 넘김 간격(초) */
 	sec: number;
 	fit: 'cover' | 'contain';
+	/** 전체 보이기의 남는 자리(레터박스): 사진을 흐리게 깐 배경 / 검정 */
+	mat: 'blur' | 'black';
 	/** 켄 번스(천천히 확대·이동) */
 	kb: boolean;
 	clock: ClockStyle;
@@ -69,6 +71,7 @@ export const DEFAULTS: ScreenSettings = {
 	order: 'shuffle',
 	sec: 60,
 	fit: 'cover',
+	mat: 'blur',
 	kb: false,
 	clock: 'dateback',
 	pos: 'auto',
@@ -94,6 +97,7 @@ export function parseScreen(p: URLSearchParams): ScreenSettings {
 		order: pick(p.get('order'), ['shuffle', 'date'], DEFAULTS.order),
 		sec: (INTERVALS as readonly number[]).includes(sec) ? sec : DEFAULTS.sec,
 		fit: pick(p.get('fit'), ['cover', 'contain'], DEFAULTS.fit),
+		mat: pick(p.get('mat'), ['blur', 'black'], DEFAULTS.mat),
 		kb: bool(p.get('kb'), DEFAULTS.kb),
 		clock: pick(p.get('clock'), CLOCKS, DEFAULTS.clock),
 		pos: pick(p.get('pos'), POSITIONS, DEFAULTS.pos),
@@ -118,6 +122,7 @@ export function screenParams(s: ScreenSettings): URLSearchParams {
 	put('order', s.order);
 	put('sec', String(s.sec));
 	put('fit', s.fit);
+	put('mat', s.mat);
 	put('kb', s.kb ? '1' : '0');
 	put('clock', s.clock);
 	put('pos', s.pos);
@@ -156,6 +161,19 @@ export function shapeOf(w: number, h: number): Shape {
 	if (w > h * 1.05) return 'landscape';
 	if (h > w * 1.05) return 'portrait';
 	return 'square';
+}
+
+/**
+ * 다음 넘김 시각(ms). 시작한 때가 아니라 시계에 맞춘다 — 1분 간격이면 매분 00초, 10초면 00·10·20…초, 5분이면 :00 :05 :10 …
+ * (자정부터의 경과 시간을 간격으로 나눈 경계라 지역 시각 기준). minGap 보다 가까운 경계는 건너뛴다 — 손으로 넘긴 사진이 곧바로 바뀌지 않게
+ */
+export function nextBoundary(now: number, sec: number, minGap = 0): number {
+	const P = sec * 1000;
+	const d = new Date(now);
+	const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	let t = now + (P - ((now - midnight) % P));
+	while (t - now < minGap) t += P;
+	return t;
 }
 
 /** 지금 시각이 야간 구간("23-7")인지 */
