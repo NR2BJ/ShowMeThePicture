@@ -5,7 +5,7 @@
 	import ClockLayer from '#lib/components/clocks/ClockLayer.svelte';
 	import { inNight, parseScreen, shapeOf, type Slide } from '#lib/screen.ts';
 	import { placeClock, type Placement } from '#lib/screenPlace.ts';
-	import { WX_EVERY, fetchWeather, lastWeather, type Weather } from '#lib/weather.ts';
+	import { WX_EVERY, fetchWeather, lastWeather, onGeoGranted, type Weather } from '#lib/weather.ts';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 
@@ -230,6 +230,12 @@
 			else d.webkitExitFullscreen?.();
 		} else void enterFs();
 	}
+	const getWx = () =>
+		fetchWeather(s.wx)
+			.then((w) => (wx = w))
+			.catch(() => {
+				/* 지난 값 유지, 다음 번에 다시 */
+			});
 	let triedFs = false;
 	let down: { x: number; y: number } | null = null;
 	function onDown(e: PointerEvent) {
@@ -249,6 +255,8 @@
 			triedFs = true;
 			void enterFs();
 		}
+		// 현재 위치 날씨를 아직 못 받았으면 누른 이 순간에 다시 묻는다 (브라우저가 허용 팝업을 띄울 수 있는 때)
+		if (s.wx === 'here' && !wx) void getWx();
 		poke(!ui);
 	}
 	function onKey(e: KeyboardEvent) {
@@ -297,15 +305,11 @@
 		}, 60_000);
 
 		let wxT: ReturnType<typeof setInterval> | undefined;
+		let stopGeo = () => {};
 		if (s.wx) {
-			const get = () =>
-				fetchWeather(s.wx)
-					.then((w) => (wx = w))
-					.catch(() => {
-						/* 지난 값 유지, 다음 번에 다시 */
-					});
-			void get();
-			wxT = setInterval(get, WX_EVERY);
+			void getWx();
+			wxT = setInterval(getWx, WX_EVERY);
+			if (s.wx === 'here') stopGeo = onGeoGranted(() => void getWx());
 		}
 
 		// 화면을 돌리면: 지금 사진이 새 방향에 안 맞을 때 바로 넘긴다
@@ -337,6 +341,7 @@
 			clearTimeout(tickT);
 			clearInterval(minT);
 			clearInterval(wxT);
+			stopGeo();
 			clearTimeout(timer);
 			clearTimeout(uiTimer);
 			clearTimeout(rT);

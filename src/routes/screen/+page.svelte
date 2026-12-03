@@ -17,7 +17,7 @@
 		type ScreenSettings
 	} from '#lib/screen.ts';
 	import { placeClock, type Placement } from '#lib/screenPlace.ts';
-	import { fetchWeather, lastWeather, type Weather } from '#lib/weather.ts';
+	import { fetchWeather, lastWeather, onGeoGranted, type Weather } from '#lib/weather.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -71,11 +71,32 @@
 	let wxErr = $state('');
 	let wxBusy = $state(false);
 	let city = $state('');
+	// 다시 받기 (권한을 허용으로 바꿨을 때, '다시 묻기'를 눌렀을 때)
+	let wxTry = $state(0);
+	$effect(() => {
+		if (s.wx !== 'here') return;
+		return onGeoGranted(() => wxTry++);
+	});
+	// '현재 위치'·'다시 묻기'는 누른 그 순간에 위치를 물어야 브라우저가 허용 팝업을 띄운다
+	function askHere() {
+		wxErr = '';
+		wxBusy = true;
+		fetchWeather('here')
+			.then((w) => {
+				if (s.wx === 'here') wx = w;
+			})
+			.catch((e: Error) => {
+				if (s.wx === 'here') wxErr = e.message;
+			})
+			.finally(() => (wxBusy = false));
+		if (s.wx !== 'here') set({ wx: 'here' });
+	}
 	$effect(() => {
 		if (s.wx && s.wx !== 'here') city = s.wx;
 	});
 	$effect(() => {
 		const k = s.wx;
+		void wxTry;
 		wx = null;
 		wxErr = '';
 		if (!k) return;
@@ -357,11 +378,8 @@
 					<button type="button" class="chip" class:on={!s.wx} onclick={() => set({ wx: '' })}
 						>끔</button
 					>
-					<button
-						type="button"
-						class="chip"
-						class:on={s.wx === 'here'}
-						onclick={() => set({ wx: 'here' })}>현재 위치</button
+					<button type="button" class="chip" class:on={s.wx === 'here'} onclick={askHere}
+						>현재 위치</button
 					>
 				</div>
 				<form class="city" onsubmit={useCity}>
@@ -378,6 +396,9 @@
 				{#if s.wx}
 					<p class="note mono">
 						{#if wxErr}<span class="err">{wxErr}</span>
+							{#if s.wx === 'here'}<button type="button" class="chip retry" onclick={askHere}
+									>다시 묻기</button
+								>{/if}
 						{:else if wx}{wx.place ?? (s.wx === 'here' ? '현재 위치' : s.wx)} · {Math.round(
 								wx.temp
 							)}° — 30분마다 새로 받습니다
@@ -632,6 +653,10 @@
 	}
 	.err {
 		color: #e07a5f;
+	}
+	.retry {
+		margin-left: 8px;
+		padding: 3px 10px;
 	}
 	.styles {
 		display: grid;

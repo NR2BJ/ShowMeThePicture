@@ -6,7 +6,7 @@ export type Weather = {
 	day: boolean;
 	hi: number | null;
 	lo: number | null;
-	/** 오늘 최대 강수 확률(%) */
+	/** 앞으로 12시간 안의 최대 강수 확률(%) — 하루 전체로 잡으면 저녁에도 지나간 새벽 비가 남는다 */
 	rain: number | null;
 	place: string | null;
 	/** 받아 온 시각 (ms) */
@@ -82,7 +82,10 @@ async function geoError(e: GeolocationPositionError): Promise<string> {
 	return '위치를 잡는 데 너무 오래 걸립니다.';
 }
 
-/** 기기 위치. 권한을 거절하거나 늦으면 지난번 위치를 쓴다 */
+/** 기기 위치. 권한을 거절하거나 늦으면 지난번 위치를 쓴다.
+ *  처음 물을 때는 사용자가 누른 그 순간(클릭 처리 안)에 불러야 브라우저가 주소창 아래 '위치 허용' 팝업을 띄운다 —
+ *  누름 없이 부르면 팝업 대신 주소창 아이콘만 띄우거나 조용히 막는 브라우저가 있다.
+ *  (getCurrentPosition 은 Promise 실행 함수 안에서 바로 불리므로, 클릭 처리에서 herePlace()/fetchWeather() 를 부르면 된다) */
 export function herePlace(): Promise<Place> {
 	const last = cached<Place>(`${KEY}.here`);
 	return new Promise((resolve, reject) => {
@@ -104,6 +107,26 @@ export function herePlace(): Promise<Place> {
 	});
 }
 
+/** 위치 권한이 '허용'으로 바뀌면 cb — 사이트 설정에서 허용으로 돌린 뒤 새로고침 없이 바로 다시 받게 */
+export function onGeoGranted(cb: () => void): () => void {
+	let st: PermissionStatus | null = null;
+	let dead = false;
+	navigator.permissions
+		?.query({ name: 'geolocation' })
+		.then((s) => {
+			if (dead) return;
+			st = s;
+			s.onchange = () => {
+				if (s.state === 'granted') cb();
+			};
+		})
+		.catch(() => {});
+	return () => {
+		dead = true;
+		if (st) st.onchange = null;
+	};
+}
+
 async function cityPlace(name: string): Promise<Place> {
 	const k = `${KEY}.city.${name}`;
 	const hit = cached<Place>(k);
@@ -122,13 +145,21 @@ async function cityPlace(name: string): Promise<Place> {
 	return place;
 }
 
+const maxOf = (xs: (number | null)[] | undefined) => {
+	const v = (xs ?? []).filter((x): x is number => x !== null);
+	return v.length ? Math.max(...v) : null;
+};
+
 export async function fetchWeather(wx: string): Promise<Weather> {
 	const place = wx === 'here' ? await herePlace() : await cityPlace(wx);
 	const q = new URLSearchParams({
 		latitude: String(place.lat),
 		longitude: String(place.lon),
 		current: 'temperature_2m,weather_code,is_day',
-		daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+		daily: 'temperature_2m_max,temperature_2m_min',
+		// 지금 시각(정시)부터 12시간 — 자정을 넘으면 내일 새벽까지
+		hourly: 'precipitation_probability',
+		forecast_hours: '12',
 		forecast_days: '1',
 		timezone: 'auto'
 	});
@@ -136,10 +167,10 @@ export async function fetchWeather(wx: string): Promise<Weather> {
 	if (!r.ok) throw new Error(`날씨 ${r.status}`);
 	const j = (await r.json()) as {
 		current: { temperature_2m: number; weather_code: number; is_day: number };
+		hourly?: { precipitation_probability?: (number | null)[] };
 		daily?: {
 			temperature_2m_max?: (number | null)[];
 			temperature_2m_min?: (number | null)[];
-			precipitation_probability_max?: (number | null)[];
 		};
 	};
 	const w: Weather = {
@@ -148,7 +179,7 @@ export async function fetchWeather(wx: string): Promise<Weather> {
 		day: j.current.is_day === 1,
 		hi: j.daily?.temperature_2m_max?.[0] ?? null,
 		lo: j.daily?.temperature_2m_min?.[0] ?? null,
-		rain: j.daily?.precipitation_probability_max?.[0] ?? null,
+		rain: maxOf(j.hourly?.precipitation_probability),
 		place: place.name,
 		at: Date.now()
 	};
