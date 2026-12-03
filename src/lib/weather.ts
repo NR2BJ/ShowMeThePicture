@@ -61,18 +61,43 @@ function store(k: string, v: unknown) {
 	}
 }
 
+/** 위치 실패 이유를 고칠 수 있는 말로. 'User denied Geolocation' 은 사이트 권한 차단과 기기(OS) 위치 꺼짐 둘 다에서 나온다 —
+ *  사이트 권한 상태를 물어 둘을 가른다 */
+async function geoError(e: GeolocationPositionError): Promise<string> {
+	if (e.code === e.PERMISSION_DENIED) {
+		let state: PermissionState | null = null;
+		try {
+			state = (await navigator.permissions.query({ name: 'geolocation' })).state;
+		} catch {
+			/* Permissions API 없는 브라우저 */
+		}
+		if (state === 'denied')
+			return '이 사이트의 위치 권한이 차단돼 있습니다 — 주소창 왼쪽 아이콘(사이트 설정)에서 위치를 ‘허용’으로 바꾸고 다시 고르세요.';
+		if (state === 'granted' || state === 'prompt')
+			return '브라우저가 기기 위치를 쓰지 못합니다 — 기기 설정에서 위치(위치 서비스)를 켜고, 브라우저 앱에 위치 권한을 주세요.';
+		return '위치 권한이 없습니다 — 브라우저·기기 설정에서 위치를 허용하세요.';
+	}
+	if (e.code === e.POSITION_UNAVAILABLE)
+		return '위치를 찾지 못했습니다 — 기기의 위치 서비스가 꺼져 있는지 확인하세요.';
+	return '위치를 잡는 데 너무 오래 걸립니다.';
+}
+
 /** 기기 위치. 권한을 거절하거나 늦으면 지난번 위치를 쓴다 */
 export function herePlace(): Promise<Place> {
 	const last = cached<Place>(`${KEY}.here`);
 	return new Promise((resolve, reject) => {
-		if (!('geolocation' in navigator)) return last ? resolve(last) : reject(new Error('위치 없음'));
+		if (!('geolocation' in navigator))
+			return last ? resolve(last) : reject(new Error('이 브라우저는 위치를 지원하지 않습니다.'));
 		navigator.geolocation.getCurrentPosition(
 			(p) => {
 				const place = { lat: round(p.coords.latitude), lon: round(p.coords.longitude), name: null };
 				store(`${KEY}.here`, place);
 				resolve(place);
 			},
-			(e) => (last ? resolve(last) : reject(new Error(e.message || '위치 권한이 없습니다'))),
+			(e) => {
+				if (last) return resolve(last);
+				void geoError(e).then((m) => reject(new Error(m)));
+			},
 			// 30분 안에 잡은 위치면 다시 잡지 않는다(태블릿은 한자리에 있다)
 			{ timeout: 20_000, maximumAge: WX_EVERY, enableHighAccuracy: false }
 		);
