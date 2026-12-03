@@ -181,7 +181,6 @@ export async function deleteGear(db: Db, id: string): Promise<void> {
 
 // ---- EXIF·폴더 이름 → 등록 장비 대응표 (gear_names) ----
 
-/** raw 이름이 이 종류의 어떤 등록 장비와 같은지 (비슷하면 같은 것으로) */
 /** 낱말로 쪼갠다: 기호에서, 그리고 글자↔숫자 경계에서 ("16-50mm" → 16 50 mm, "F2.8" → f 2 8) */
 function words(s: string): string[] {
 	return s
@@ -203,18 +202,22 @@ function wordFound(w: string, ws: string[]): boolean {
 	return false;
 }
 
-/** 등록 이름 낱말 중 EXIF 에서 찾은 비율 */
-function wordScore(name: string, raw: string): number {
-	const nw = words(name);
-	const rw = words(raw);
-	return nw.length ? nw.filter((w) => wordFound(w, rw)).length / nw.length : 0;
+/** a 의 낱말 중 b 에서 찾은 비율 */
+function coverage(a: string, b: string): number {
+	const aw = words(a);
+	const bw = words(b);
+	return aw.length ? aw.filter((w) => wordFound(w, bw)).length / aw.length : 0;
 }
 
 /**
  * EXIF·폴더 정보의 장비 이름 → 등록 장비. 같은 이름이면 그것, 아니면 열쇠(gearKeys)가 들어 있는 후보 중에서 고른다.
- * 후보가 여럿이면(예: 'NX 16-50 PZ' 와 'NX 16-50 S' — 둘 다 'nx1650' 이 EXIF 에 있다) 낱말 점수로 가린다:
- * 'Samsung NX 16-50mm F2-2.8 S ED OIS' 는 S 가, '… Power Zoom ED OIS' 는 PZ(머리글자)가 더 맞는다.
- * 예전엔 가장 긴 열쇠만 봐서 동점이면 먼저 등록된 쪽(PZ)으로 모두 붙었다. 그래도 동점이면 예전 방식.
+ * 후보가 여럿이면(예: 'NX 16-50 PZ' 와 'NX 16-50 S' — 둘 다 'nx1650' 이 EXIF 에 있다) 낱말로 가린다:
+ *  1) EXIF 낱말 중 등록 이름에 있는 비율이 높은 쪽 — 'NX 50-200mm F4-5.6' 은 'NX 50-200mm F4-5.6 ED OIS III i-Function'
+ *     에 다 있고(8/8) 'SMC Pentax 200mm F4' 엔 반만 있다(4/8). 예전엔 2) 만 봐서, EXIF 에 없는 수식어(ED OIS III …)가 붙은
+ *     긴 등록 이름이 손해를 봐 50-200 이 펜탁스 200mm F4 로 붙었다.
+ *  2) 같으면 등록 이름 낱말 중 EXIF 에 있는 비율 — 'Samsung NX 16-50mm F2-2.8 S ED OIS' 는 S 가, '… Power Zoom ED OIS' 는
+ *     PZ(머리글자)가 더 맞는다.
+ * 그래도 같으면 예전 방식(가장 긴 열쇠, 먼저 등록된 쪽).
  */
 export function pickGear(raw: string, kind: 'camera' | 'lens', rows: GearRow[]): GearRow | null {
 	const pool = rows.filter((r) => r.kind === kind);
@@ -223,8 +226,11 @@ export function pickGear(raw: string, kind: 'camera' | 'lens', rows: GearRow[]):
 	const n = norm(raw);
 	const hits = pool.filter((r) => gearKeys(r.name).some((k) => n.includes(k)));
 	if (hits.length > 1) {
-		const scored = hits.map((r) => ({ r, s: wordScore(r.name, raw) })).sort((a, b) => b.s - a.s);
-		if (scored[0].s > scored[1].s) return scored[0].r;
+		const scored = hits
+			.map((r) => ({ r, a: coverage(raw, r.name), b: coverage(r.name, raw) }))
+			.sort((x, y) => y.a - x.a || y.b - x.b);
+		const [first, second] = scored;
+		if (first.a > second.a || first.b > second.b) return first.r;
 	}
 	const m = matchGear(raw, toItems(pool));
 	const name = kind === 'camera' ? m.camera : m.lens;
