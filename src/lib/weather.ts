@@ -63,22 +63,30 @@ function store(k: string, v: unknown) {
 
 /** 위치 실패 이유를 고칠 수 있는 말로. 'User denied Geolocation' 은 사이트 권한 차단과 기기(OS) 위치 꺼짐 둘 다에서 나온다 —
  *  사이트 권한 상태를 물어 둘을 가른다 */
+/** 사이트 위치 권한 상태 (Permissions API 가 없으면 null) */
+export async function geoState(): Promise<PermissionState | null> {
+	try {
+		return (await navigator.permissions.query({ name: 'geolocation' })).state;
+	} catch {
+		return null;
+	}
+}
+
 async function geoError(e: GeolocationPositionError): Promise<string> {
 	if (e.code === e.PERMISSION_DENIED) {
-		let state: PermissionState | null = null;
-		try {
-			state = (await navigator.permissions.query({ name: 'geolocation' })).state;
-		} catch {
-			/* Permissions API 없는 브라우저 */
-		}
+		const state = await geoState();
 		if (state === 'denied')
 			return '이 사이트의 위치 권한이 차단돼 있습니다 — 주소창 왼쪽 아이콘(사이트 설정)에서 위치를 ‘허용’으로 바꾸고 다시 고르세요.';
-		if (state === 'granted' || state === 'prompt')
-			return '브라우저가 기기 위치를 쓰지 못합니다 — 기기 설정에서 위치(위치 서비스)를 켜고, 브라우저 앱에 위치 권한을 주세요.';
+		// 물어보지도 않고 거절: 이 탭에 '임시 차단'이 걸린 경우(팝업을 닫았거나, 팝업이 떠 있는 채로 전체화면에 들어가 닫힌 경우 —
+		// Firefox 는 이게 설정 목록에 안 나온다) 또는 기기(OS)가 브라우저의 위치 접근을 막은 경우
+		if (state === 'prompt')
+			return '브라우저가 묻지 않고 막았습니다 — 이 탭에 임시 차단이 걸린 것 같습니다. 주소창의 위치 아이콘(줄 그어진)을 눌러 차단을 지우거나 탭을 닫고 새로 연 뒤 다시 묻기를 누르세요. 그래도 안 되면 기기 설정에서 브라우저 앱의 위치 권한을 확인하세요.';
+		if (state === 'granted')
+			return '사이트 권한은 허용인데 기기가 막고 있습니다 — 기기 설정에서 위치(위치 서비스)를 켜고 브라우저 앱에 위치 권한을 주세요.';
 		return '위치 권한이 없습니다 — 브라우저·기기 설정에서 위치를 허용하세요.';
 	}
 	if (e.code === e.POSITION_UNAVAILABLE)
-		return '위치를 찾지 못했습니다 — 기기의 위치 서비스가 꺼져 있는지 확인하세요.';
+		return '위치를 찾지 못했습니다 — 기기의 위치 서비스가 꺼져 있는지(브라우저 앱에 위치 권한이 있는지) 확인하세요.';
 	return '위치를 잡는 데 너무 오래 걸립니다.';
 }
 
@@ -150,8 +158,16 @@ const maxOf = (xs: (number | null)[] | undefined) => {
 	return v.length ? Math.max(...v) : null;
 };
 
-export async function fetchWeather(wx: string): Promise<Weather> {
-	const place = wx === 'here' ? await herePlace() : await cityPlace(wx);
+/** quiet: 위치를 묻지 않는다 — 권한이 아직 '허용'이 아니면 지난번 위치로만 (재생 화면: 팝업이 떠도 첫 탭의 전체화면 전환이
+ *  그 팝업을 닫아 임시 차단이 걸리므로, 위치 허용은 설정 화면에서 받는다) */
+export async function fetchWeather(wx: string, quiet = false): Promise<Weather> {
+	let place: Place;
+	if (wx !== 'here') place = await cityPlace(wx);
+	else if (quiet && (await geoState()) === 'prompt') {
+		const last = cached<Place>(`${KEY}.here`);
+		if (!last) throw new Error('위치 권한 없음');
+		place = last;
+	} else place = await herePlace();
 	const q = new URLSearchParams({
 		latitude: String(place.lat),
 		longitude: String(place.lon),

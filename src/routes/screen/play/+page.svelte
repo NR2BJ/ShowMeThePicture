@@ -230,11 +230,21 @@
 			else d.webkitExitFullscreen?.();
 		} else void enterFs();
 	}
+	let wxFail = $state(false);
+	const wxNote = $derived(
+		wxFail
+			? ` · 날씨를 못 받았습니다${s.wx === 'here' ? ' — 설정에서 현재 위치를 허용하세요' : ''}`
+			: ''
+	);
 	const getWx = () =>
-		fetchWeather(s.wx)
-			.then((w) => (wx = w))
+		fetchWeather(s.wx, true)
+			.then((w) => {
+				wx = w;
+				wxFail = false;
+			})
 			.catch(() => {
-				/* 지난 값 유지, 다음 번에 다시 */
+				// 지난 값 유지, 다음 번에 다시
+				wxFail = !wx;
 			});
 	let triedFs = false;
 	let down: { x: number; y: number } | null = null;
@@ -255,8 +265,6 @@
 			triedFs = true;
 			void enterFs();
 		}
-		// 현재 위치 날씨를 아직 못 받았으면 누른 이 순간에 다시 묻는다 (브라우저가 허용 팝업을 띄울 수 있는 때)
-		if (s.wx === 'here' && !wx) void getWx();
 		poke(!ui);
 	}
 	function onKey(e: KeyboardEvent) {
@@ -442,7 +450,7 @@
 			}}
 		>
 			<div class="bar">
-				<span class="mono n">{counter}{paused ? ' · 멈춤' : ''}</span>
+				<span class="mono n">{counter}{paused ? ' · 멈춤' : ''}{wxNote}</span>
 				<span class="sp"></span>
 				{#if canFs && !standalone}
 					<button type="button" class="b" onclick={toggleFs}
