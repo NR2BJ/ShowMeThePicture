@@ -55,10 +55,9 @@ export async function scanSource(
 	if (!source) throw new Error(`source not found: ${sourceId}`);
 
 	const entries = await walk(source.rootPath);
-	const dirs = new Set(
-		entries.map((e) => path.posix.dirname(e.rel)).map((d) => (d === '.' ? '' : d))
-	);
-	await ensureFolderMeta(db, source, dirs);
+	const fm = await ensureFolderMeta(db, source, entries);
+	if (fm.moved || fm.removed)
+		console.log(`folder_meta ${source.name}: moved=${fm.moved} removed=${fm.removed}`);
 	const existing = await db
 		.select({
 			id: files.id,

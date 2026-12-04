@@ -1,6 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { db } from '#lib/server/db/app.ts';
-import { applyFolderDates, listFolderMeta, updateFolderMeta } from '#lib/server/folders.ts';
+import {
+	applyFolderDates,
+	deleteFolderMeta,
+	listFolderMeta,
+	updateFolderMeta
+} from '#lib/server/folders.ts';
 import { listGear } from '#lib/server/gear.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -33,6 +38,16 @@ const str = (v: FormDataEntryValue | null) => {
 };
 
 export const actions: Actions = {
+	/** 디스크에서 사라진 폴더(이름을 바꿨거나 지운)의 정보 지우기 */
+	remove: async ({ request }) => {
+		const form = await request.formData();
+		const id = String(form.get('id') ?? '');
+		const title = String(form.get('title') ?? '');
+		if (!id) return fail(400, { error: 'id' });
+		if (!(await deleteFolderMeta(db(), id)))
+			return fail(409, { error: '이 폴더에는 아직 파일이 있어 지우지 않았습니다.' });
+		return { removed: title };
+	},
 	save: async ({ request }) => {
 		const form = await request.formData();
 		const id = String(form.get('id') ?? '');

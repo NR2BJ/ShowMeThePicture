@@ -19,6 +19,13 @@
 	const pendingBySource = $derived(bySource(pending));
 	// 확정 탭에서 '수정'으로 펼친 행
 	let open = $state<Record<string, boolean>>({});
+	// 디스크에서 사라진 폴더 (이름을 바꿨거나 지웠다) — 지울 수 있다
+	const gone = (f: Folder) => f.liveCount === 0;
+	const goneCount = $derived(data.folders.filter(gone).length);
+	function confirmRemove(e: SubmitEvent, f: Folder) {
+		if (!confirm(`'${f.relDir || '(루트)'}' 폴더 정보를 지울까요? 적어 둔 제목·장비 정보도 함께 지워집니다.`))
+			e.preventDefault();
+	}
 </script>
 
 <section class="admin-page">
@@ -28,6 +35,14 @@
 			'{form.title}' 저장 → 확정 목록. {#if form.hasDate}파일 {form.applied}개의 날짜를 현상월로
 				맞췄습니다.{:else}현상월이 비어 있어 날짜는 그대로 두었습니다.{/if}
 		</p>{/if}
+	{#if form?.removed !== undefined}<p class="notice">'{form.removed}' 폴더 정보를 지웠습니다.</p>{/if}
+	{#if goneCount}
+		<p class="notice">
+			디스크에 없는 폴더 {goneCount}개 — 이름을 바꿨거나 지운 폴더입니다. ‘폴더 없음’ 표시 옆의 지우기로
+			정리하세요. (앞으로는 스캔이 자동으로 정리합니다: 폴더명에서 읽기만 한 정보는 지우고, 저장한 정보는 이름이
+			바뀐 폴더로 옮깁니다.)
+		</p>
+	{/if}
 
 	<div class="bar">
 		<nav class="tabs mono" aria-label="폴더 상태">
@@ -50,7 +65,22 @@
 		{#each pendingBySource as [name, rows] (name)}
 			<h2>{name}</h2>
 			{#each rows as f (f.id)}
-				<RollForm folder={f} gear={data.gear} fixedLens={data.fixedLens} tab={data.tab} />
+				{#if gone(f)}
+					<form
+						method="POST"
+						action={`?/remove&tab=${data.tab}`}
+						class="gone"
+						onsubmit={(e) => confirmRemove(e, f)}
+					>
+						<input type="hidden" name="id" value={f.id} />
+						<input type="hidden" name="title" value={f.title ?? f.relDir} />
+						<span class="mono">{f.relDir || '(루트)'}</span>
+						<span class="tag mono">폴더 없음</span>
+						<button class="btn quiet" type="submit">지우기</button>
+					</form>
+				{:else}
+					<RollForm folder={f} gear={data.gear} fixedLens={data.fixedLens} tab={data.tab} />
+				{/if}
 			{/each}
 		{/each}
 	{:else if confirmed.length === 0}
@@ -80,11 +110,23 @@
 						<td class="mono gear">{f.camera ?? '-'}</td>
 						<td class="mono gear">{f.lens ?? '-'}</td>
 						<td class="mono gear">{f.filmStock ?? '-'}</td>
-						<td class="mono dim">{f.fileCount}</td>
+						<td class="mono dim"
+							>{#if gone(f)}<span class="tag">폴더 없음</span>{:else}{f.fileCount}{/if}</td
+						>
 						<td class="actions"
-							><button class="btn quiet" type="button" onclick={() => (open[f.id] = !open[f.id])}
-								>{open[f.id] ? '접기' : '수정'}</button
-							></td
+							>{#if gone(f)}<form
+									method="POST"
+									action={`?/remove&tab=${data.tab}`}
+									onsubmit={(e) => confirmRemove(e, f)}
+								>
+									<input type="hidden" name="id" value={f.id} />
+									<input type="hidden" name="title" value={f.title ?? f.relDir} />
+									<button class="btn quiet" type="submit">지우기</button>
+								</form>{:else}<button
+									class="btn quiet"
+									type="button"
+									onclick={() => (open[f.id] = !open[f.id])}>{open[f.id] ? '접기' : '수정'}</button
+								>{/if}</td
 						>
 					</tr>
 					{#if open[f.id]}
@@ -128,6 +170,19 @@
 	.confirmed td.gear {
 		white-space: normal;
 		min-width: 7em;
+	}
+	.tag {
+		font-size: 12px;
+		color: var(--color-amber);
+		white-space: nowrap;
+	}
+	form.gone {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--color-ink-faint);
 	}
 	.editrow td {
 		background: rgba(255, 255, 255, 0.02);
