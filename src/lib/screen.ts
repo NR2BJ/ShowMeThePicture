@@ -107,7 +107,8 @@ export function parseScreen(p: URLSearchParams): ScreenSettings {
 		h12: bool(p.get('h12'), DEFAULTS.h12),
 		info: bool(p.get('info'), DEFAULTS.info),
 		night: pick(p.get('night'), NIGHTS, DEFAULTS.night),
-		wx: (p.get('wx') ?? DEFAULTS.wx).trim().slice(0, 80)
+		// 도시는 '이름@위도,경도' (weather.ts cityValue) — 좌표가 잘리지 않게 넉넉히
+		wx: (p.get('wx') ?? DEFAULTS.wx).trim().slice(0, 120)
 	};
 }
 

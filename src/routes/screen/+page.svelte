@@ -17,7 +17,16 @@
 		type ScreenSettings
 	} from '#lib/screen.ts';
 	import { placeClock, type Placement } from '#lib/screenPlace.ts';
-	import { fetchWeather, lastWeather, onGeoGranted, type Weather } from '#lib/weather.ts';
+	import {
+		cityValue,
+		fetchWeather,
+		lastWeather,
+		onGeoGranted,
+		parseCity,
+		searchCities,
+		type CityHit,
+		type Weather
+	} from '#lib/weather.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -91,8 +100,12 @@
 			.finally(() => (wxBusy = false));
 		if (s.wx !== 'here') set({ wx: 'here' });
 	}
+	// 고른 도시 이름 (좌표 빼고)
+	const cityName = $derived(
+		s.wx && s.wx !== 'here' ? (parseCity(s.wx)?.name ?? s.wx) : ''
+	);
 	$effect(() => {
-		if (s.wx && s.wx !== 'here') city = s.wx;
+		city = cityName;
 	});
 	$effect(() => {
 		const k = s.wx;
@@ -120,7 +133,7 @@
 	// 어디 날씨인지: 현재 위치면 잡힌 동네 이름(역지오코딩), 도시면 찾은 도시 이름
 	const wxWhere = $derived.by(() => {
 		const place = (wx as Weather | null)?.place;
-		return s.wx === 'here' ? `현재 위치: ${place ?? '동네 이름을 못 찾음'}` : (place ?? s.wx);
+		return s.wx === 'here' ? `현재 위치: ${place ?? '동네 이름을 못 찾음'}` : (place ?? cityName);
 	});
 	const wxLine = $derived.by(() => {
 		const w = wx as Weather | null;
@@ -129,11 +142,32 @@
 		const hl = w.hi !== null && w.lo !== null ? ` (최고 ${r(w.hi)}° / 최저 ${r(w.lo)}°)` : '';
 		return `${wxWhere} · 지금 ${r(w.temp)}°${hl}`;
 	});
-	function useCity(e: SubmitEvent) {
+	// 도시: 이름으로 찾은 후보를 보여 주고 고르게 한다 (같은 이름의 작은 동네가 많다)
+	let hits: CityHit[] | null = $state(null);
+	let hitErr = $state('');
+	let hitBusy = $state(false);
+	async function findCity(e: SubmitEvent) {
 		e.preventDefault();
 		const v = city.trim();
-		if (v) set({ wx: v });
+		if (!v) return;
+		hitErr = '';
+		hitBusy = true;
+		try {
+			hits = await searchCities(v);
+			if (!hits.length) hitErr = `'${v}' 을(를) 찾지 못했습니다 — 시·구 이름이나 영어 이름으로 찾아보세요.`;
+		} catch (err) {
+			hits = null;
+			hitErr = (err as Error).message;
+		} finally {
+			hitBusy = false;
+		}
 	}
+	function pickCity(h: CityHit) {
+		hits = null;
+		set({ wx: cityValue(h) });
+	}
+	const fmtPop = (n: number) =>
+		n >= 10_000 ? `${Math.round(n / 10_000)}만 명` : `${n.toLocaleString('ko-KR')}명`;
 
 	const playHref = $derived(screenHref('/screen/play', s));
 	// 홈 화면 아이콘(주소 없이 /screen/play 로 열림)은 마지막으로 시작한 설정을 쓴다
@@ -423,7 +457,7 @@
 						>현재 위치</button
 					>
 				</div>
-				<form class="city" onsubmit={useCity}>
+				<form class="city" onsubmit={findCity}>
 					<input
 						type="text"
 						placeholder="도시 이름 (예: 서울, Tokyo)"
@@ -431,9 +465,23 @@
 						aria-label="도시 이름"
 					/>
 					<button type="submit" class="chip mono" class:on={!!s.wx && s.wx !== 'here'}
-						>이 도시로</button
+						>{hitBusy ? '찾는 중…' : '찾기'}</button
 					>
 				</form>
+				{#if hitErr}<p class="note mono"><span class="err">{hitErr}</span></p>{/if}
+				{#if hits?.length}
+					<ul class="hits" aria-label="도시 후보">
+						{#each hits as h (`${h.lat},${h.lon},${h.name}`)}
+							<li>
+								<button type="button" onclick={() => pickCity(h)}>
+									<b>{h.name}</b>
+									<span>{h.areas.join(' · ')}</span>
+									{#if h.pop}<span class="mono pop">{fmtPop(h.pop)}</span>{/if}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				{#if s.wx}
 					<p class="note mono">
 						{#if wxErr}<span class="err">{wxErr}</span>
@@ -751,6 +799,47 @@
 		display: flex;
 		gap: 8px;
 		margin: 0 0 8px;
+	}
+	.hits {
+		list-style: none;
+		margin: 0 0 10px;
+		padding: 0;
+		border: 1px solid var(--color-ink-faint);
+		border-radius: 4px;
+		max-height: 260px;
+		overflow-y: auto;
+	}
+	.hits li + li {
+		border-top: 1px solid var(--color-ink-faint);
+	}
+	.hits button {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		width: 100%;
+		padding: 8px 10px;
+		text-align: left;
+		font: inherit;
+		font-size: 15px;
+		color: var(--color-ink);
+		background: none;
+		border: 0;
+		cursor: pointer;
+	}
+	.hits button:hover {
+		background: rgba(255, 255, 255, 0.06);
+	}
+	.hits b {
+		font-weight: 600;
+	}
+	.hits span {
+		font-size: 13px;
+		color: var(--color-ink-soft);
+	}
+	.hits .pop {
+		margin-left: auto;
+		font-size: 12px;
+		color: var(--color-ink-dim);
 	}
 	@media (max-width: 1024px) {
 		.cols {

@@ -1,5 +1,5 @@
 // 스크린세이버 날씨 (브라우저 전용). Open-Meteo — 키 없이 브라우저에서 바로 부른다.
-// 위치는 'here'(기기 위치 권한) 또는 도시 이름(Open-Meteo 지오코딩). 좌표는 소수 둘째 자리(약 1km)로 잘라 보낸다.
+// 위치는 'here'(기기 위치 권한) 또는 고른 도시('이름@위도,경도', 후보는 Open-Meteo 지오코딩). 좌표는 소수 둘째 자리(약 1km)로 잘라 보낸다.
 export type Weather = {
 	temp: number;
 	code: number;
@@ -135,20 +135,72 @@ export function onGeoGranted(cb: () => void): () => void {
 	};
 }
 
+/** 도시 후보 하나 — 이름이 겹치는 동네가 많아서(중구, Fuchū …) 첫 결과를 믿지 않고 사용자가 고르게 한다 */
+export type CityHit = {
+	lat: number;
+	lon: number;
+	name: string;
+	/** 나라 → 광역 → 시군구 → 읍면 (넓은 데서 좁은 데로) */
+	areas: string[];
+	pop: number | null;
+};
+
+/** 이름으로 도시 후보 찾기 (Open-Meteo 지오코딩, 인구 많은 순) */
+export async function searchCities(q: string): Promise<CityHit[]> {
+	const r = await fetch(
+		`https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&name=${encodeURIComponent(q)}`
+	);
+	if (!r.ok) throw new Error(`지오코딩 ${r.status}`);
+	const j = (await r.json()) as {
+		results?: {
+			latitude: number;
+			longitude: number;
+			name: string;
+			admin1?: string;
+			admin2?: string;
+			admin3?: string;
+			country?: string;
+			population?: number;
+		}[];
+	};
+	return (j.results ?? []).map((g) => ({
+		lat: round(g.latitude),
+		lon: round(g.longitude),
+		name: g.name,
+		// 같은 이름이 반복되면 뺀다
+		areas: [g.country, g.admin1, g.admin2, g.admin3].filter(
+			(x, i, a): x is string => !!x && x !== g.name && a.indexOf(x) === i
+		),
+		pop: g.population ?? null
+	}));
+}
+
+/** 고른 후보 → 설정 값 '이름 (지역)@위도,경도'. 좌표를 같이 담아 다음부터 다시 찾지 않는다(찾을 때마다 다른 곳이 될 일이 없게) */
+export function cityValue(h: CityHit): string {
+	// 나라는 빼고 광역·시군구까지 (예: '중구 (전라남도 장흥군)', 'Fuchū (도쿄 도 Fuchū-shi)')
+	const top = h.areas.slice(h.areas.length > 1 ? 1 : 0, 3).join(' ');
+	const label = (top ? `${h.name} (${top})` : h.name).replace(/@/g, ' ').slice(0, 60);
+	return `${label}@${h.lat},${h.lon}`;
+}
+
+/** '이름@위도,경도' 를 읽는다. 좌표가 없는 예전 값(이름만)이면 null */
+export function parseCity(wx: string): Place | null {
+	const m = /^(.*)@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(wx);
+	if (!m) return null;
+	const lat = Number(m[2]);
+	const lon = Number(m[3]);
+	if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+	return { lat, lon, name: m[1].trim() || null };
+}
+
+/** 예전 주소(이름만 담긴 wx)를 위해 남겨 둔다 — 첫 후보를 쓴다 */
 async function cityPlace(name: string): Promise<Place> {
 	const k = `${KEY}.city.${name}`;
 	const hit = cached<Place>(k);
 	if (hit) return hit;
-	const r = await fetch(
-		`https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name=${encodeURIComponent(name)}`
-	);
-	if (!r.ok) throw new Error(`지오코딩 ${r.status}`);
-	const j = (await r.json()) as {
-		results?: { latitude: number; longitude: number; name: string }[];
-	};
-	const g = j.results?.[0];
+	const g = (await searchCities(name))[0];
 	if (!g) throw new Error(`'${name}' 을(를) 찾지 못했습니다`);
-	const place = { lat: round(g.latitude), lon: round(g.longitude), name: g.name };
+	const place = { lat: g.lat, lon: g.lon, name: g.name };
 	store(k, place);
 	return place;
 }
@@ -189,7 +241,7 @@ async function placeName(p: Place): Promise<string | null> {
  *  그 팝업을 닫아 임시 차단이 걸리므로, 위치 허용은 설정 화면에서 받는다) */
 export async function fetchWeather(wx: string, quiet = false): Promise<Weather> {
 	let place: Place;
-	if (wx !== 'here') place = await cityPlace(wx);
+	if (wx !== 'here') place = parseCity(wx) ?? (await cityPlace(wx));
 	else if (quiet && (await geoState()) === 'prompt') {
 		const last = cached<Place>(`${KEY}.here`);
 		if (!last) throw new Error('위치 권한 없음');
