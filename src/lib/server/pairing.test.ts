@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, hamming, scorePair, type PairFile } from './pairing';
+import { decide, hamming, pickVariants, scorePair, type PairFile } from './pairing';
 
 const base = (over: Partial<PairFile> = {}): PairFile => ({
 	id: 'x',
@@ -59,5 +59,25 @@ describe('scorePair', () => {
 		});
 		expect(scorePair(far, o).phash).toBe(0);
 		expect(decide(scorePair(far, o).total)).toBe('none');
+	});
+});
+
+describe('pickVariants', () => {
+	const t = new Date(0);
+	const raw = { id: 'raw', kind: 'raw', role: 'original', label: 'RAW', mtime: t };
+	const jpg = { id: 'jpg', kind: 'jpeg', role: 'original', label: 'JPG', mtime: t };
+	const edit = { id: 'edit', kind: 'jpeg', role: 'edit', label: '기본', mtime: t };
+	it('digital RAW+JPG: RAW is the original and shown', () => {
+		const r = pickVariants([jpg, raw], false);
+		expect([r.primary.id, r.original?.id]).toEqual(['raw', 'raw']);
+	});
+	it('film RAW (negative) + JPG (positive): the positive is shown', () => {
+		const r = pickVariants([raw, jpg], true);
+		expect([r.primary.id, r.original?.id]).toEqual(['jpg', 'jpg']);
+		// 네가만 있으면 네가라도
+		expect(pickVariants([raw], true).primary.id).toBe('raw');
+	});
+	it('an edit still wins', () => {
+		expect(pickVariants([raw, jpg, edit], true).primary.id).toBe('edit');
 	});
 });

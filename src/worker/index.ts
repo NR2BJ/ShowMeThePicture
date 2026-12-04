@@ -18,7 +18,12 @@ import {
 import { rebuildAllSmart } from '#lib/server/collections.ts';
 import { applyFolderDates } from '#lib/server/folders.ts';
 import { rebuildGearNames } from '#lib/server/gear.ts';
-import { pairAfterProcess, pairEditFile, unpairedEditIds } from '#lib/server/pairing.ts';
+import {
+	pairAfterProcess,
+	pairEditFile,
+	recalcPhoto,
+	unpairedEditIds
+} from '#lib/server/pairing.ts';
 import { MlError } from '#lib/server/ml.ts';
 import { embedFile } from './embed.ts';
 import { attachPhoto, processFile, type ProcessCtx } from './process.ts';
@@ -85,6 +90,17 @@ void (async () => {
 		.orderBy(sql`length(${folderMeta.relDir})`);
 	for (const r of rolls) await applyFolderDates(db, r.sourceId, r.relDir);
 })().catch((e) => console.error('[worker] roll dates', e));
+// 필름 사진의 대표를 지금 규칙(네가 RAW 보다 포지티브 JPG)으로 — RAW 가 대표인데 같은 사진에 RAW 아닌 원본이 있는 것만
+void (async () => {
+	const rows = await db.execute(sql`
+		select p.id from ${photos} p join ${files} f on f.id = p.primary_file_id
+		where p.medium = 'film' and f.kind = 'raw'
+		  and exists (select 1 from ${files} o where o.photo_id = p.id and o.variant_role = 'original'
+		              and o.kind <> 'raw' and o.status = 'active' and o.derivatives_ready)`);
+	const ids = (rows as unknown as { id: string }[]).map((r) => r.id);
+	for (const id of ids) await recalcPhoto(db, id);
+	if (ids.length) log(`film primary → positive: ${ids.length}`);
+})().catch((e) => console.error('[worker] film primary', e));
 void requeueStaleEmbeddings()
 	.then((n) => n && log(`stale embeddings requeued: ${n}`))
 	.catch((e) => console.error('[worker] stale embeddings', e));

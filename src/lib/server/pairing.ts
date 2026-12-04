@@ -126,6 +126,40 @@ export async function loadPairFile(db: Db, fileId: string): Promise<PairFile | n
 	return (f as PairFile | undefined) ?? null;
 }
 
+type PickFile = {
+	id: string;
+	kind: string;
+	role: string | null;
+	label: string | null;
+	mtime: Date;
+};
+
+/**
+ * 사진의 대표(primary: 목록·사진 페이지에 기본으로 보이는 것)와 원본(original: '보정 전' 비교·EXIF 기준) 파일 고르기.
+ *  - 보정본이 있으면 대표는 보정 '기본' → 가장 최근 보정본.
+ *  - 디지털 원본은 RAW 우선 (RAW+JPG 동시 촬영이면 RAW 가 원본).
+ *  - 필름은 RAW 가 아닌 쪽(JPG·TIFF …) 우선: 필름 폴더의 RAW 는 반전 전 네가 상태(카메라 스캔)이고 JPG 가 반전한 포지티브라,
+ *    네가가 대표로 보이면 안 된다. 네가는 사진 페이지의 RAW 버튼으로만 본다.
+ */
+export function pickVariants<T extends PickFile>(
+	live: T[],
+	film: boolean
+): { primary: T; original: T | null } {
+	const originals = live.filter((v) => v.role === 'original');
+	const edits = live.filter((v) => v.role === 'edit');
+	const original =
+		(film
+			? originals.find((v) => v.kind !== 'raw')
+			: originals.find((v) => v.kind === 'raw')) ??
+		originals[0] ??
+		null;
+	const primaryEdit =
+		edits.find((v) => v.label === '기본') ??
+		[...edits].sort((a, b) => b.mtime.getTime() - a.mtime.getTime())[0] ??
+		null;
+	return { primary: primaryEdit ?? original ?? live[0], original };
+}
+
 /** 사진의 대표·원본 파일, 촬영 시각, 컷(직접 정한 컷은 그대로)을 남은(active) 파일로 다시 계산한다.
  *  revisitVisibility: 직접 바꾸지 않은 공개 여부도 폴더 기본값으로 다시 맞춘다(보정본이 사라졌을 때 등). */
 export async function recalcPhoto(
@@ -144,24 +178,20 @@ export async function recalcPhoto(
 			status: files.status,
 			ready: files.derivativesReady,
 			sourceTier: sources.tier,
-			sourceVis: sources.defaultVisibility
+			sourceVis: sources.defaultVisibility,
+			medium: photos.medium
 		})
 		.from(files)
 		.innerJoin(sources, eq(sources.id, files.sourceId))
+		.innerJoin(photos, eq(photos.id, files.photoId))
 		.where(eq(files.photoId, photoId));
 	const live = vs.filter((v) => v.status === 'active' && v.ready);
 	if (live.length === 0) {
 		if (vs.length === 0) await db.delete(photos).where(eq(photos.id, photoId));
 		return;
 	}
-	const originals = live.filter((v) => v.role === 'original');
 	const edits = live.filter((v) => v.role === 'edit');
-	const original = originals.find((v) => v.kind === 'raw') ?? originals[0] ?? null;
-	const primaryEdit =
-		edits.find((v) => v.label === '기본') ??
-		[...edits].sort((a, b) => b.mtime.getTime() - a.mtime.getTime())[0] ??
-		null;
-	const primary = primaryEdit ?? original ?? live[0];
+	const { primary, original } = pickVariants(live, vs[0]?.medium === 'film');
 	const takenAt = (original ?? primary).takenAt ?? primary.takenAt ?? null;
 	const tier = edits.some((e) => e.sourceTier === 'A')
 		? 'A'

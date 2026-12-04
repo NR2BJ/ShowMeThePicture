@@ -32,12 +32,13 @@ export type ArchiveOpts = { admin: boolean; filter?: ArchiveFilter; scope?: Scop
 const conds = (o: ArchiveOpts) =>
 	baseConds({ scope: o.scope ?? { kind: 'archive' }, admin: o.admin, filter: o.filter });
 
-/** 썸네일로 쓸 파일: 아카이브는 사진의 대표 파일, 폴더 페이지는 그 폴더 안의 파일(RAW 우선) — 원본 폴더에서 보정본이 보이지 않게 */
+/** 썸네일로 쓸 파일: 아카이브는 사진의 대표 파일, 폴더 페이지는 그 폴더 안의 파일(RAW 우선, 필름은 RAW(네가)가 아닌 쪽 우선) — 원본 폴더에서 보정본이 보이지 않게 */
 function fileOn(o: ArchiveOpts) {
 	const sc = o.scope;
 	if (sc?.kind !== 'library') return eq(files.id, photos.primaryFileId);
 	return sql`${files.id} = (select f2.id from ${files} f2 where f2.photo_id = ${photos.id} and f2.source_id = ${sc.sourceId}
-		and f2.status = 'active' and f2.derivatives_ready order by (f2.kind = 'raw') desc, f2.id limit 1)`;
+		and f2.status = 'active' and f2.derivatives_ready
+		order by ((f2.kind = 'raw') = (${photos.medium} is distinct from 'film')) desc, f2.id limit 1)`;
 }
 
 /** 키셋 커서: 경계 항목의 taken_at(ISO, 없으면 null) + id. 정렬 키는 (coalesce(taken_at,'epoch'), id) 내림차순. */

@@ -294,9 +294,10 @@ export async function getPhotoDetail(
 			};
 		})
 		.sort((a, b) => {
-			// 보정 '기본' → 보정 기타 → RAW → JPG
+			// 보정 '기본' → 보정 기타 → RAW → JPG (필름은 JPG → RAW: 필름 RAW 는 반전 전 네가)
+			const film = p.medium === 'film';
 			const rank = (x: Variant) =>
-				x.role === 'edit' ? (x.label === '기본' ? 0 : 1) : x.kind === 'raw' ? 2 : 3;
+				x.role === 'edit' ? (x.label === '기본' ? 0 : 1) : (x.kind === 'raw') !== film ? 2 : 3;
 			return rank(a) - rank(b) || a.filename.localeCompare(b.filename);
 		});
 	const base =

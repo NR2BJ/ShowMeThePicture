@@ -14,7 +14,7 @@ import { openSource } from '#lib/server/derive.ts';
 import type { SizeName } from '#lib/media.ts';
 import { deriveAll, removeDerivatives } from './image.ts';
 import { adoptMovedTwin, findMovedTwin } from '#lib/server/filemoves.ts';
-import { recalcPhoto } from '#lib/server/pairing.ts';
+import { pickVariants, recalcPhoto } from '#lib/server/pairing.ts';
 import { mapGearNames } from '#lib/server/gear.ts';
 
 export type ProcessCtx = {
@@ -224,7 +224,7 @@ type SourceRow = typeof sources.$inferSelect;
 
 /**
  * 1단계 규칙:
- *  - 원본 source: 같은 폴더·같은 stem_norm 의 파일(RAW+JPG)은 한 Photo. 표시는 RAW 우선.
+ *  - 원본 source: 같은 폴더·같은 stem_norm 의 파일(RAW+JPG)은 한 Photo. 표시는 RAW 우선(필름은 JPG 우선 — pickVariants).
  *  - 보정 source: 파일 하나가 Photo 하나 (원본과의 페어링은 2단계).
  */
 export async function attachPhoto(
@@ -293,7 +293,7 @@ export async function attachPhoto(
 	await refreshPhoto(db, photo.id);
 }
 
-/** Photo 의 primary/original/taken_at 을 variants 로부터 다시 계산. RAW > JPG, 보정 '기본' > 최신. */
+/** Photo 의 primary/original/taken_at 을 variants 로부터 다시 계산 (고르는 규칙은 pickVariants — 필름은 네가(RAW)보다 포지티브). */
 export async function refreshPhoto(db: Db, photoId: string): Promise<void> {
 	const variants = await db
 		.select({
@@ -304,23 +304,18 @@ export async function refreshPhoto(db: Db, photoId: string): Promise<void> {
 			takenAt: files.takenAt,
 			mtime: files.mtime,
 			status: files.status,
-			ready: files.derivativesReady
+			ready: files.derivativesReady,
+			medium: photos.medium
 		})
 		.from(files)
+		.innerJoin(photos, eq(photos.id, files.photoId))
 		.where(eq(files.photoId, photoId));
 	const live = variants.filter((v) => v.status === 'active' && v.ready);
 	if (live.length === 0) {
 		if (variants.length === 0) await db.delete(photos).where(eq(photos.id, photoId));
 		return;
 	}
-	const originals = live.filter((v) => v.role === 'original');
-	const edits = live.filter((v) => v.role === 'edit');
-	const original = originals.find((v) => v.kind === 'raw') ?? originals[0] ?? null;
-	const primaryEdit =
-		edits.find((v) => v.label === '기본') ??
-		edits.sort((a, b) => b.mtime.getTime() - a.mtime.getTime())[0] ??
-		null;
-	const primary = primaryEdit ?? original ?? live[0];
+	const { primary, original } = pickVariants(live, variants[0]?.medium === 'film');
 	const takenAt = (original ?? primary).takenAt ?? primary.takenAt ?? null;
 	await db
 		.update(photos)
