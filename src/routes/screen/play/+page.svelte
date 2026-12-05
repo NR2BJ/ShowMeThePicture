@@ -249,9 +249,13 @@
 		document.documentElement.requestFullscreen ||
 		(document.documentElement as FsEl).webkitRequestFullscreen
 	);
+	// 누르면 전체화면으로 — 사용자가 한 번 전체화면을 끄면(Esc·버튼·뒤로) 그 뒤로는 버튼으로만
+	let autoFs = true;
 	function syncFs() {
 		const d = document as FsDoc;
+		const was = fs;
 		fs = !!(d.fullscreenElement ?? d.webkitFullscreenElement);
+		if (was && !fs) autoFs = false;
 	}
 	async function enterFs() {
 		const el = document.documentElement as FsEl;
@@ -285,13 +289,24 @@
 				// 지난 값 유지, 다음 번에 다시
 				wxFail = !wx;
 			});
-	let triedFs = false;
 	let down: { x: number; y: number } | null = null;
+	let tapped = false;
+	// 마우스의 뒤로·앞으로·가운데·오른쪽 버튼은 누름으로 치지 않는다 — 뒤로 버튼이 '첫 누름'이 되어 전체화면에 들어갔다가 나가던 문제
 	function onDown(e: PointerEvent) {
-		down = { x: e.clientX, y: e.clientY };
+		tapped = false;
+		down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+	}
+	// 마우스를 움직이면 메뉴(와 커서)를 보인다 — 4.5초 가만히 두면 둘 다 숨는다
+	let lastMove: { x: number; y: number } | null = null;
+	function onMove(e: PointerEvent) {
+		if (e.pointerType !== 'mouse') return;
+		const p = { x: e.clientX, y: e.clientY };
+		const moved = lastMove && Math.hypot(p.x - lastMove.x, p.y - lastMove.y) >= 6;
+		lastMove = p;
+		if (moved) poke();
 	}
 	function onUp(e: PointerEvent) {
-		if (!down) return;
+		if (!down || e.button !== 0) return;
 		const dx = e.clientX - down.x;
 		const dy = e.clientY - down.y;
 		down = null;
@@ -299,12 +314,15 @@
 			void step(dx < 0 ? 1 : -1);
 			return;
 		}
-		// 처음 누를 때 한 번 전체화면으로 (브라우저는 사용자가 누른 순간에만 허락한다)
-		if (!triedFs && !standalone && canFs && !fs) {
-			triedFs = true;
-			void enterFs();
-		}
-		poke(!ui);
+		tapped = true;
+		// 마우스는 움직이면 이미 메뉴가 떠 있으니 누르면 보이기만, 터치는 누를 때마다 켜고 끄기
+		poke(e.pointerType === 'mouse' ? true : !ui);
+	}
+	// 전체화면은 click 에서 — Firefox 등은 pointerup(마우스) 안에서의 요청을 '사용자가 누른 순간'으로 치지 않아 될 때도 안 될 때도 있었다
+	function onClick() {
+		if (!tapped) return;
+		tapped = false;
+		if (autoFs && !standalone && canFs && !fs) void enterFs();
 	}
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'ArrowRight') void step(1);
@@ -382,7 +400,12 @@
 		void keepAwake();
 		poke();
 
+		syncFs(); // 설정 화면의 '시작'에서 이미 전체화면으로 들어왔을 수 있다
 		return () => {
+			// 재생 화면을 떠나면(설정·뒤로) 전체화면도 끝낸다
+			const d = document as FsDoc;
+			if (d.fullscreenElement) void d.exitFullscreen?.().catch(() => {});
+			else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
 			html.style.overscrollBehavior = prevOverscroll;
 			clearInterval(listT);
 			clearTimeout(tickT);
@@ -418,12 +441,15 @@
 
 <svelte:window onkeydown={onKey} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- 키보드는 svelte:window onkeydown 이 받는다 -->
+<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <div
 	class="screen"
 	class:nocursor={!ui}
 	onpointerdown={onDown}
+	onpointermove={onMove}
 	onpointerup={onUp}
+	onclick={onClick}
 	onpointercancel={() => (down = null)}
 >
 	{#each layers as L, i (i)}

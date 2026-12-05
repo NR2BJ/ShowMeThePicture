@@ -171,12 +171,17 @@
 
 	const playHref = $derived(screenHref('/screen/play', s));
 	// 홈 화면 아이콘(주소 없이 /screen/play 로 열림)은 마지막으로 시작한 설정을 쓴다
-	function remember() {
+	// '시작': 누른 그 순간에 전체화면을 켜고 같은 페이지 안에서 재생 화면으로 넘어간다
+	// (페이지를 새로 읽으면 '사용자가 누름' 허락이 사라져 전체화면을 못 켠다)
+	function start() {
 		try {
 			localStorage.setItem('smtp.screen.last', screenParams(s).toString());
 		} catch {
 			/* 저장 못 해도 주소로 열린다 */
 		}
+		const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+		if (el.requestFullscreen) void el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+		else el.webkitRequestFullscreen?.();
 	}
 	const secLabel = (n: number) => (n < 60 ? `${n}초` : `${n / 60}분`);
 	const NIGHT_LABEL: Record<string, string> = {
@@ -249,9 +254,9 @@
 					onclick={() => (view = 'portrait')}>세로 화면</button
 				>
 			</div>
-			<a class="start" href={playHref} onclick={remember} data-sveltekit-reload>시작 ▸</a>
+			<a class="start" href={playHref} onclick={start}>시작 ▸</a>
 			<p class="hint mono">
-				시작한 뒤 화면을 한 번 누르면 전체화면이 되고 메뉴가 나옵니다. 브라우저 메뉴의 ‘홈 화면에
+				시작하면 전체화면으로 열립니다(안 되는 브라우저는 화면을 한 번 누르면). 누르거나 마우스를 움직이면 메뉴가 나오고, 가만히 두면 메뉴와 커서가 숨습니다. 브라우저 메뉴의 ‘홈 화면에
 				추가’로 앱처럼 쓰면 주소창 없이 열립니다.
 			</p>
 		</div>
