@@ -444,7 +444,7 @@
 <!-- 키보드는 svelte:window onkeydown 이 받는다 -->
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <div
-	class="screen"
+	class="screen smtp-player"
 	class:nocursor={!ui}
 	onpointerdown={onDown}
 	onpointermove={onMove}
@@ -548,7 +548,9 @@
 </div>
 
 <style>
-	:global(body:has(.screen)) {
+	/* 재생 화면이 떠 있는 동안만 페이지 스크롤을 막는다. 이 CSS 는 다른 페이지로 옮겨도 문서에 남으므로 이 화면에만 있는 이름으로 —
+	   예전엔 '.screen' 이라 머리글의 스크린세이버 링크(a.screen)에도 걸려, 재생 뒤 돌아온 설정 화면 등이 스크롤되지 않았다 */
+	:global(body:has(.smtp-player)) {
 		background: #000;
 		overflow: hidden;
 	}
