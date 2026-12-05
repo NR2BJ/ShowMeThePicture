@@ -339,6 +339,8 @@ export async function acceptAllPairs(db: Db): Promise<number> {
 			and(
 				eq(photos.pairConfirmed, false),
 				isNotNull(photos.originalFileId),
+				// 자동 탭에 보이는 것만 (필름 RAW+JPG 처럼 페어링 없이 한 폴더에서 묶인 사진은 제외)
+				isNotNull(photos.pairMethod),
 				sql`exists (select 1 from ${files} f where f.photo_id = ${photos.id} and f.variant_role = 'edit')`
 			)
 		)

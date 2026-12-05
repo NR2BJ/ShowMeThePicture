@@ -90,17 +90,24 @@ void (async () => {
 		.orderBy(sql`length(${folderMeta.relDir})`);
 	for (const r of rolls) await applyFolderDates(db, r.sourceId, r.relDir);
 })().catch((e) => console.error('[worker] roll dates', e));
-// 필름 사진의 대표를 지금 규칙(네가 RAW 보다 포지티브 JPG)으로 — RAW 가 대표인데 같은 사진에 RAW 아닌 원본이 있는 것만
+// 원본 폴더 파일 역할을 지금 규칙으로 — 필름 RAW(네가)+JPG(포지티브)는 JPG 를 보정본으로(대표 JPG·원본 RAW·컷 없음),
+// 그 밖에 원본 폴더에서 보정본으로 잡힌 것은 원본으로 되돌린다. 규칙과 다른 사진만 골라 다시 계산.
 void (async () => {
 	const rows = await db.execute(sql`
-		select p.id from ${photos} p join ${files} f on f.id = p.primary_file_id
-		where p.medium = 'film' and f.kind = 'raw'
-		  and exists (select 1 from ${files} o where o.photo_id = p.id and o.variant_role = 'original'
-		              and o.kind <> 'raw' and o.status = 'active' and o.derivatives_ready)`);
+		with raw as (
+			select distinct r.photo_id from ${files} r join ${sources} rs on rs.id = r.source_id
+			where rs.role = 'original' and r.kind = 'raw' and r.status = 'active' and r.derivatives_ready
+		)
+		select distinct f.photo_id as id
+		from ${files} f join ${sources} s on s.id = f.source_id join ${photos} p on p.id = f.photo_id
+		where s.role = 'original' and f.variant_role is not null
+		  and f.variant_role <> (case when p.medium = 'film' and f.kind <> 'raw'
+		                               and f.photo_id in (select photo_id from raw)
+		                              then 'edit' else 'original' end)::variant_role`);
 	const ids = (rows as unknown as { id: string }[]).map((r) => r.id);
 	for (const id of ids) await recalcPhoto(db, id);
-	if (ids.length) log(`film primary → positive: ${ids.length}`);
-})().catch((e) => console.error('[worker] film primary', e));
+	if (ids.length) log(`original-folder roles fixed: ${ids.length}`);
+})().catch((e) => console.error('[worker] original roles', e));
 void requeueStaleEmbeddings()
 	.then((n) => n && log(`stale embeddings requeued: ${n}`))
 	.catch((e) => console.error('[worker] stale embeddings', e));

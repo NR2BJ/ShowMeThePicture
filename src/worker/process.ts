@@ -14,7 +14,7 @@ import { openSource } from '#lib/server/derive.ts';
 import type { SizeName } from '#lib/media.ts';
 import { deriveAll, removeDerivatives } from './image.ts';
 import { adoptMovedTwin, findMovedTwin } from '#lib/server/filemoves.ts';
-import { pickVariants, recalcPhoto } from '#lib/server/pairing.ts';
+import { pickVariants, recalcPhoto, syncOriginalRoles } from '#lib/server/pairing.ts';
 import { mapGearNames } from '#lib/server/gear.ts';
 
 export type ProcessCtx = {
@@ -224,7 +224,8 @@ type SourceRow = typeof sources.$inferSelect;
 
 /**
  * 1단계 규칙:
- *  - 원본 source: 같은 폴더·같은 stem_norm 의 파일(RAW+JPG)은 한 Photo. 표시는 RAW 우선(필름은 JPG 우선 — pickVariants).
+ *  - 원본 source: 같은 폴더·같은 stem_norm 의 파일(RAW+JPG)은 한 Photo. 표시는 RAW 우선
+ *    (필름은 JPG 가 보정본이 되어 JPG 가 대표 — syncOriginalRoles).
  *  - 보정 source: 파일 하나가 Photo 하나 (원본과의 페어링은 2단계).
  */
 export async function attachPhoto(
@@ -293,8 +294,10 @@ export async function attachPhoto(
 	await refreshPhoto(db, photo.id);
 }
 
-/** Photo 의 primary/original/taken_at 을 variants 로부터 다시 계산 (고르는 규칙은 pickVariants — 필름은 네가(RAW)보다 포지티브). */
+/** Photo 의 primary/original/taken_at 을 variants 로부터 다시 계산 (필름 RAW+JPG 역할은 syncOriginalRoles, 고르기는 pickVariants). */
 export async function refreshPhoto(db: Db, photoId: string): Promise<void> {
+	// 필름 RAW 가 처리되면 같은 사진의 JPG 가 보정본이 되므로 자동 컷·공개도 다시 (recalcPhoto)
+	if (await syncOriginalRoles(db, photoId)) return recalcPhoto(db, photoId);
 	const variants = await db
 		.select({
 			id: files.id,
@@ -304,18 +307,16 @@ export async function refreshPhoto(db: Db, photoId: string): Promise<void> {
 			takenAt: files.takenAt,
 			mtime: files.mtime,
 			status: files.status,
-			ready: files.derivativesReady,
-			medium: photos.medium
+			ready: files.derivativesReady
 		})
 		.from(files)
-		.innerJoin(photos, eq(photos.id, files.photoId))
 		.where(eq(files.photoId, photoId));
 	const live = variants.filter((v) => v.status === 'active' && v.ready);
 	if (live.length === 0) {
 		if (variants.length === 0) await db.delete(photos).where(eq(photos.id, photoId));
 		return;
 	}
-	const { primary, original } = pickVariants(live, variants[0]?.medium === 'film');
+	const { primary, original } = pickVariants(live);
 	const takenAt = (original ?? primary).takenAt ?? primary.takenAt ?? null;
 	await db
 		.update(photos)

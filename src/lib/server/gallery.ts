@@ -55,7 +55,8 @@ function guestFilter(f: ArchiveFilter | undefined): ArchiveFilter | undefined {
 	return { ...f, kind: kind.length ? kind : undefined };
 }
 
-/** 보정본(edit 파일)이 있는 사진 — 컷이 없을 때 '컷 없음'(보정했지만 뺀 것)과 '원본만'을 가른다 */
+/** 보정본(edit 파일)이 있는 사진 — 컷이 없을 때 '컷 없음'(보정했지만 뺀 것)과 '원본만'을 가른다.
+ *  필름 RAW(네가)+JPG(포지티브)의 JPG 도 보정본이라 '컷 없음' (syncOriginalRoles). */
 export const hasEdit = sql`exists (select 1 from ${files} fe where fe.photo_id = ${photos.id} and fe.variant_role = 'edit' and fe.status = 'active')`;
 
 /** 아카이브 필터 → where 조건. camera/lens/film 은 photo_meta 뷰(유효 장비)를 left join 해 둬야 한다. */
@@ -294,10 +295,9 @@ export async function getPhotoDetail(
 			};
 		})
 		.sort((a, b) => {
-			// 보정 '기본' → 보정 기타 → RAW → JPG (필름은 JPG → RAW: 필름 RAW 는 반전 전 네가)
-			const film = p.medium === 'film';
+			// 보정 '기본' → 보정 기타 → RAW → JPG (필름 RAW+JPG 는 JPG 가 보정본이라 JPG → RAW(네가))
 			const rank = (x: Variant) =>
-				x.role === 'edit' ? (x.label === '기본' ? 0 : 1) : (x.kind === 'raw') !== film ? 2 : 3;
+				x.role === 'edit' ? (x.label === '기본' ? 0 : 1) : x.kind === 'raw' ? 2 : 3;
 			return rank(a) - rank(b) || a.filename.localeCompare(b.filename);
 		});
 	const base =

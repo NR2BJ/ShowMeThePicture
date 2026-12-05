@@ -50,7 +50,12 @@ export async function defaultTierForPhoto(db: Db, photoId: string): Promise<Tier
 		.from(files)
 		.innerJoin(sources, eq(sources.id, files.sourceId))
 		.where(
-			and(eq(files.photoId, photoId), eq(files.status, 'active'), eq(files.variantRole, 'edit'))
+			and(
+				eq(files.photoId, photoId),
+				eq(files.status, 'active'),
+				eq(files.variantRole, 'edit'),
+				eq(sources.role, 'edit')
+			)
 		);
 	return rows.some((r) => r.tier === 'A') ? 'A' : rows.some((r) => r.tier === 'B') ? 'B' : null;
 }

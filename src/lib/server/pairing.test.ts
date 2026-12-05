@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { decide, hamming, pickVariants, scorePair, type PairFile } from './pairing';
+import {
+	decide,
+	hamming,
+	originalFolderRole,
+	pickVariants,
+	scorePair,
+	type PairFile
+} from './pairing';
 
 const base = (over: Partial<PairFile> = {}): PairFile => ({
 	id: 'x',
@@ -68,16 +75,29 @@ describe('pickVariants', () => {
 	const jpg = { id: 'jpg', kind: 'jpeg', role: 'original', label: 'JPG', mtime: t };
 	const edit = { id: 'edit', kind: 'jpeg', role: 'edit', label: '기본', mtime: t };
 	it('digital RAW+JPG: RAW is the original and shown', () => {
-		const r = pickVariants([jpg, raw], false);
+		const r = pickVariants([jpg, raw]);
 		expect([r.primary.id, r.original?.id]).toEqual(['raw', 'raw']);
 	});
-	it('film RAW (negative) + JPG (positive): the positive is shown', () => {
-		const r = pickVariants([raw, jpg], true);
-		expect([r.primary.id, r.original?.id]).toEqual(['jpg', 'jpg']);
+	it('film RAW (negative) + JPG (positive, turned into an edit): positive shown, negative is the original', () => {
+		const pos = { ...jpg, role: originalFolderRole('jpeg', true, true) };
+		const r = pickVariants([raw, pos]);
+		expect([r.primary.id, r.original?.id]).toEqual(['jpg', 'raw']);
 		// 네가만 있으면 네가라도
-		expect(pickVariants([raw], true).primary.id).toBe('raw');
+		expect(pickVariants([raw]).primary.id).toBe('raw');
 	});
 	it('an edit still wins', () => {
-		expect(pickVariants([raw, jpg, edit], true).primary.id).toBe('edit');
+		expect(pickVariants([raw, jpg, edit]).primary.id).toBe('edit');
+	});
+});
+
+describe('originalFolderRole', () => {
+	it('film with a RAW: non-RAW files are edits, the RAW stays the original', () => {
+		expect(originalFolderRole('jpeg', true, true)).toBe('edit');
+		expect(originalFolderRole('tiff', true, true)).toBe('edit');
+		expect(originalFolderRole('raw', true, true)).toBe('original');
+	});
+	it('film without a RAW (lab scans) and digital stay originals', () => {
+		expect(originalFolderRole('jpeg', true, false)).toBe('original');
+		expect(originalFolderRole('jpeg', false, true)).toBe('original');
 	});
 });

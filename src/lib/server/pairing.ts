@@ -137,27 +137,61 @@ type PickFile = {
 /**
  * 사진의 대표(primary: 목록·사진 페이지에 기본으로 보이는 것)와 원본(original: '보정 전' 비교·EXIF 기준) 파일 고르기.
  *  - 보정본이 있으면 대표는 보정 '기본' → 가장 최근 보정본.
- *  - 디지털 원본은 RAW 우선 (RAW+JPG 동시 촬영이면 RAW 가 원본).
- *  - 필름은 RAW 가 아닌 쪽(JPG·TIFF …) 우선: 필름 폴더의 RAW 는 반전 전 네가 상태(카메라 스캔)이고 JPG 가 반전한 포지티브라,
- *    네가가 대표로 보이면 안 된다. 네가는 사진 페이지의 RAW 버튼으로만 본다.
+ *  - 원본은 RAW 우선 (RAW+JPG 동시 촬영이면 RAW 가 원본).
+ *  - 필름 RAW+JPG 는 syncOriginalRoles 가 JPG 를 보정본으로 돌려 두므로 대표는 JPG(포지티브), 원본은 RAW(네가)가 된다.
  */
-export function pickVariants<T extends PickFile>(
-	live: T[],
-	film: boolean
-): { primary: T; original: T | null } {
+export function pickVariants<T extends PickFile>(live: T[]): { primary: T; original: T | null } {
 	const originals = live.filter((v) => v.role === 'original');
 	const edits = live.filter((v) => v.role === 'edit');
-	const original =
-		(film
-			? originals.find((v) => v.kind !== 'raw')
-			: originals.find((v) => v.kind === 'raw')) ??
-		originals[0] ??
-		null;
+	const original = originals.find((v) => v.kind === 'raw') ?? originals[0] ?? null;
 	const primaryEdit =
 		edits.find((v) => v.label === '기본') ??
 		[...edits].sort((a, b) => b.mtime.getTime() - a.mtime.getTime())[0] ??
 		null;
 	return { primary: primaryEdit ?? original ?? live[0], original };
+}
+
+/**
+ * 원본 폴더 파일의 역할. 필름 폴더의 RAW 는 반전 전 네가(카메라 스캔)이고 같은 이름의 JPG·TIFF 는 반전·간단 보정한 포지티브라,
+ * 필름 사진에 (처리된) RAW 가 있으면 RAW 아닌 원본 폴더 파일은 보정본으로 친다 — 대표는 포지티브, '보정 전'은 네가,
+ * 아카이브 구분은 '컷 없음'(A/B 는 사이트에서 직접). RAW 가 없으면(현상소 스캔 JPG 만 등) 그대로 원본.
+ */
+export function originalFolderRole(
+	kind: string,
+	film: boolean,
+	hasRaw: boolean
+): 'original' | 'edit' {
+	return film && hasRaw && kind !== 'raw' ? 'edit' : 'original';
+}
+
+/** 사진의 원본 폴더 파일들 역할(variant_role)을 originalFolderRole 규칙에 맞춘다. 바꾼 파일 수를 돌려준다. */
+export async function syncOriginalRoles(db: Db, photoId: string): Promise<number> {
+	const rows = await db
+		.select({
+			id: files.id,
+			kind: files.kind,
+			role: files.variantRole,
+			status: files.status,
+			ready: files.derivativesReady,
+			medium: photos.medium
+		})
+		.from(files)
+		.innerJoin(sources, eq(sources.id, files.sourceId))
+		.innerJoin(photos, eq(photos.id, files.photoId))
+		.where(and(eq(files.photoId, photoId), eq(sources.role, 'original')));
+	const film = rows[0]?.medium === 'film';
+	const hasRaw = rows.some((r) => r.kind === 'raw' && r.status === 'active' && r.ready);
+	let changed = 0;
+	for (const r of rows) {
+		const want = originalFolderRole(r.kind, film, hasRaw);
+		if (r.role === want) continue;
+		await db
+			.update(files)
+			.set({ variantRole: want, updatedAt: new Date() })
+			.where(eq(files.id, r.id));
+		changed++;
+	}
+	return changed;
 }
 
 /** 사진의 대표·원본 파일, 촬영 시각, 컷(직접 정한 컷은 그대로)을 남은(active) 파일로 다시 계산한다.
@@ -167,6 +201,7 @@ export async function recalcPhoto(
 	photoId: string,
 	opts: { revisitVisibility?: boolean } = {}
 ): Promise<void> {
+	await syncOriginalRoles(db, photoId);
 	const vs = await db
 		.select({
 			id: files.id,
@@ -177,21 +212,20 @@ export async function recalcPhoto(
 			mtime: files.mtime,
 			status: files.status,
 			ready: files.derivativesReady,
-			sourceTier: sources.tier,
-			sourceVis: sources.defaultVisibility,
-			medium: photos.medium
+			sourceRole: sources.role,
+			sourceTier: sources.tier
 		})
 		.from(files)
 		.innerJoin(sources, eq(sources.id, files.sourceId))
-		.innerJoin(photos, eq(photos.id, files.photoId))
 		.where(eq(files.photoId, photoId));
 	const live = vs.filter((v) => v.status === 'active' && v.ready);
 	if (live.length === 0) {
 		if (vs.length === 0) await db.delete(photos).where(eq(photos.id, photoId));
 		return;
 	}
-	const edits = live.filter((v) => v.role === 'edit');
-	const { primary, original } = pickVariants(live, vs[0]?.medium === 'film');
+	// 자동 컷은 보정 폴더의 컷만 (필름 포지티브처럼 원본 폴더에서 보정본으로 친 파일은 컷 없음)
+	const edits = live.filter((v) => v.role === 'edit' && v.sourceRole === 'edit');
+	const { primary, original } = pickVariants(live);
 	const takenAt = (original ?? primary).takenAt ?? primary.takenAt ?? null;
 	const tier = edits.some((e) => e.sourceTier === 'A')
 		? 'A'
