@@ -68,11 +68,14 @@
 			<span class="dim count">{shown.length}장 · 찍은 날짜순</span>
 		</div>
 		<table class="table overrides stack" use:stackTable>
+			<!-- 열 폭 고정: 표는 보이는 행 중 가장 긴 내용에 맞춰 열 폭을 정해서, 필터를 누를 때마다(버튼이 있는 행·없는 행이
+			     바뀌며) 열 간격이 달라졌다. 값 칸은 가장 긴 경우(예: '숨김 · 기본 공개 [기본값으로]')가 들어가는 폭으로 두고,
+			     남는 폭은 파일 칸이 갖는다 -->
 			<thead
 				><tr
-					><th></th><th>파일</th><th>라이브러리</th><th>공개 · 기본값</th><th>컷 · 자동</th><th
-						>방향</th
-					></tr
+					><th class="w-thumb"></th><th>파일</th><th class="w-src">라이브러리</th><th class="w-vis"
+						>공개 · 기본값</th
+					><th class="w-tier">컷 · 자동</th><th class="w-rot">방향</th></tr
 				></thead
 			>
 			<tbody>
@@ -141,6 +144,21 @@
 	/* 썸네일 칸은 폭 고정 — 다른 칸이 줄바꿈 없이 자리를 차지하면 이미지(max-width:100%)가 거의 0 으로 줄어 안 보였다 */
 	.thumb {
 		width: 96px;
+	}
+	.w-thumb {
+		width: 116px;
+	}
+	.w-src {
+		width: 220px;
+	}
+	.w-vis {
+		width: 260px;
+	}
+	.w-tier {
+		width: 240px;
+	}
+	.w-rot {
+		width: 300px;
 	}
 	.th {
 		display: block;

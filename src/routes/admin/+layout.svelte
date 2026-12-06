@@ -47,3 +47,11 @@
 {/if}
 
 {@render children()}
+
+<style>
+	/* 스크롤바 자리를 늘 비워 둔다 — 목록 길이(필터)에 따라 세로 스크롤바가 생겼다 사라지면 페이지 폭이 바뀌어 표 칸이 흔들렸다.
+	   macOS 처럼 겹쳐 뜨는 스크롤바에서는 아무 영향 없다. */
+	:global(html:has(.admin-page)) {
+		scrollbar-gutter: stable;
+	}
+</style>
