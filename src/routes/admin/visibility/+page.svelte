@@ -43,19 +43,18 @@
 	{:else}
 		<div class="filters mono">
 			{#each WHATS as [w, label] (w)}
-				<!-- 숫자는 그것만 고르면 나오는 장수(그것만 바뀐 사진) -->
-				{#if data.overrides.some((o) => has(o, w))}
-					<button
-						type="button"
-						class="chip"
-						class:on={whats.includes(w)}
-						aria-pressed={whats.includes(w)}
-						title="고른 것만 바뀐 사진 (여러 개 고르면 고른 것이 모두 바뀐 사진)"
-						onclick={() => toggle(w)}
-						>{label}
-						<span class="n">{data.overrides.filter((o) => only(o, [w])).length}</span></button
-					>
-				{/if}
+				<!-- 숫자는 그것만 고르면 나오는 장수(그것만 바뀐 사진). 0 이어도 늘 보인다 — 해당 사진이 없을 때 칩이
+				     사라지면 그런 필터가 없는 줄 알게 된다 -->
+				<button
+					type="button"
+					class="chip"
+					class:on={whats.includes(w)}
+					aria-pressed={whats.includes(w)}
+					title="고른 것만 바뀐 사진 (여러 개 고르면 고른 것이 모두 바뀐 사진)"
+					onclick={() => toggle(w)}
+					>{label}
+					<span class="n">{data.overrides.filter((o) => only(o, [w])).length}</span></button
+				>
 			{/each}
 			{#if sources.length > 1}
 				<label class="pick"
