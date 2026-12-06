@@ -7,7 +7,9 @@ describe('folder rename detection', () => {
 	it('a renamed folder (same files) maps to its old name', () => {
 		const gone = new Map([['film/2410_03 Portra', set('a.jpg|1', 'b.jpg|2', 'c.jpg|3')]]);
 		const fresh = new Map([['film/2410_03 Portra 400', set('a.jpg|1', 'b.jpg|2', 'c.jpg|3')]]);
-		expect([...matchRenames(gone, fresh)]).toEqual([['film/2410_03 Portra 400', 'film/2410_03 Portra']]);
+		expect([...matchRenames(gone, fresh)]).toEqual([
+			['film/2410_03 Portra 400', 'film/2410_03 Portra']
+		]);
 	});
 	it('unrelated or split folders are not renames', () => {
 		const gone = new Map([['old', set('a|1', 'b|1', 'c|1', 'd|1')]]);

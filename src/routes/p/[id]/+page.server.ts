@@ -106,7 +106,7 @@ export const actions: Actions = {
 		await resetPhotoVisibility(db(), params.id);
 		return { ok: true };
 	},
-	/** 관리자: 컷을 직접 정한다 (A·B·없음). 숨김 사진을 A/B 로 올리면 공개로 바뀐다. */
+	/** 관리자: 컷을 직접 정한다 (A·B·없음). 숨김 사진을 A/B 로 올리면 공개로, 없음으로 되돌리면 폴더 기본값으로. */
 	tier: async ({ params, request, locals }) => {
 		if (!locals.admin) return fail(403, { error: 'forbidden' });
 		const form = await request.formData();

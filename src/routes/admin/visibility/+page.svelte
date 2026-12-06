@@ -8,7 +8,9 @@
 	const turn = (n: 1 | 2 | 3) => (n === 1 ? '90° 오른쪽' : n === 2 ? '180°' : '90° 왼쪽');
 	const day = (iso: string | null) => (iso ? iso.slice(0, 10).replaceAll('-', '.') : '날짜 없음');
 
-	// 필터: 무엇이 바뀌었는지(여러 개 고르면 그중 하나라도) · 라이브러리. 아무것도 안 고르면 전부.
+	// 필터: 무엇이 바뀌었는지 · 라이브러리. 아무것도 안 고르면 전부.
+	// 고른 것'만' 바뀐 사진 — 공개 바뀜 하나면 공개만 바뀌고 컷·방향은 그대로인 것, 공개+컷이면 둘 다 바뀐 것.
+	// (예전엔 '그중 하나라도'라, 컷을 더 골라도 줄지 않고 컷이 그대로인 사진까지 섞여 보였다)
 	type What = 'vis' | 'tier' | 'rot';
 	const WHATS: [What, string][] = [
 		['vis', '공개 바뀜'],
@@ -20,10 +22,11 @@
 	let whats = $state<What[]>([]);
 	let source = $state('');
 	const sources = $derived([...new Set(data.overrides.map((o) => o.source))].sort());
+	const only = (o: (typeof data.overrides)[number], ws: What[]) =>
+		WHATS.every(([w]) => has(o, w) === ws.includes(w));
 	const shown = $derived(
 		data.overrides.filter(
-			(o) =>
-				(whats.length === 0 || whats.some((w) => has(o, w))) && (!source || o.source === source)
+			(o) => (whats.length === 0 || only(o, whats)) && (!source || o.source === source)
 		)
 	);
 	const toggle = (w: What) =>
@@ -40,14 +43,17 @@
 	{:else}
 		<div class="filters mono">
 			{#each WHATS as [w, label] (w)}
-				{@const n = data.overrides.filter((o) => has(o, w)).length}
-				{#if n > 0}
+				<!-- 숫자는 그것만 고르면 나오는 장수(그것만 바뀐 사진) -->
+				{#if data.overrides.some((o) => has(o, w))}
 					<button
 						type="button"
 						class="chip"
 						class:on={whats.includes(w)}
 						aria-pressed={whats.includes(w)}
-						onclick={() => toggle(w)}>{label} <span class="n">{n}</span></button
+						title="고른 것만 바뀐 사진 (여러 개 고르면 고른 것이 모두 바뀐 사진)"
+						onclick={() => toggle(w)}
+						>{label}
+						<span class="n">{data.overrides.filter((o) => only(o, [w])).length}</span></button
 					>
 				{/if}
 			{/each}

@@ -17,13 +17,21 @@
 	function current(href: string, exact?: boolean) {
 		return exact ? page.url.pathname === href : page.url.pathname.startsWith(href);
 	}
-	// 폰: 메뉴가 옆으로 밀리는 한 줄이라, 지금 탭이 화면 밖이면 보이는 자리로 당겨 온다
+	// 폰: 메뉴가 옆으로 밀리는 한 줄이라, 지금 탭이 화면 밖이면 보이는 자리로 당겨 온다.
+	// 메뉴 줄만 가로로 민다 — scrollIntoView 는 창까지 세로로 굴려서, 폼 저장(use:enhance) 뒤 page.url 이 새로 바뀔 때마다
+	// 페이지가 맨 위(메뉴 자리)로 튀었다. 경로가 실제로 바뀔 때만.
 	let nav: HTMLElement | undefined = $state();
+	let navPath = '';
 	$effect(() => {
-		void page.url.pathname;
-		nav
-			?.querySelector('[aria-current="page"]')
-			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		const path = page.url.pathname;
+		if (!nav || path === navPath) return;
+		navPath = path;
+		const a = nav.querySelector<HTMLElement>('[aria-current="page"]');
+		if (!a) return;
+		const n = nav.getBoundingClientRect();
+		const r = a.getBoundingClientRect();
+		if (r.left < n.left) nav.scrollLeft += r.left - n.left - 8;
+		else if (r.right > n.right) nav.scrollLeft += r.right - n.right + 8;
 	});
 </script>
 

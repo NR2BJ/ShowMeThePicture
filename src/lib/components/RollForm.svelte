@@ -1,5 +1,6 @@
 <script lang="ts">
 	// 폴더(롤) 정보 폼. 고정렌즈 바디를 고르면 렌즈 칸이 그 렌즈로 잠긴다. 포맷은 카메라가 정하므로 따로 받지 않는다.
+	import { enhance } from '$app/forms';
 	import GearSelect from '#lib/components/GearSelect.svelte';
 
 	type Folder = {
@@ -40,7 +41,19 @@
 	const locked = $derived(fixedLens[camera] ?? null);
 </script>
 
-<form method="POST" action={`?/save&tab=${tab}`} class="roll" class:compact>
+<!-- use:enhance: 저장 뒤에도 보던 자리 그대로. 입력값은 서버 값으로 다시 채워지므로 reset 하지 않는다(초기 HTML 값으로 되돌아갈 수 있다).
+     펼쳐 둔 수정 칸(확정 탭)은 저장되면 닫는다 — 예전 새로고침 때처럼. -->
+<form
+	method="POST"
+	action={`?/save&tab=${tab}`}
+	class="roll"
+	class:compact
+	use:enhance={() =>
+		async ({ result, update }) => {
+			await update({ reset: false, navigate: false });
+			if (result.type === 'success') onclose?.();
+		}}
+>
 	<input type="hidden" name="id" value={f.id} />
 	{#if !compact}
 		<div class="head">

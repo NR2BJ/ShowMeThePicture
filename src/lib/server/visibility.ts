@@ -1,5 +1,7 @@
 // 사진 공개 여부: 폴더(Source) 기본값 → 사진별 값. 관리자가 직접 바꾸면 visibility_manual 로 표시해
 // 폴더 기본값을 나중에 바꿔도 덮어쓰지 않는다. 컷(A/B)도 사진별로 직접 정할 수 있다(tier_manual) — 숨김 사진을 A/B 로 올리면 공개로.
+// 직접 준 A/B 컷의 기본 공개 여부는 '공개'다: A/B 로 올려 공개된 것은 컷 변경의 일부라 '공개 바뀜'이 아니고,
+// 컷을 없음·자동으로 되돌리면 공개도 폴더 기본값(보통 숨김)으로 돌아간다. 컷 없이 공개만 하려면 공개/숨김 버튼으로.
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { mediaUrl, versionOf } from '#lib/media.ts';
 import type { Db } from './db';
@@ -7,8 +9,19 @@ import { files, photos, sources } from './db/schema';
 
 export type Visibility = 'public' | 'hidden';
 
-/** 사진의 "폴더 기본값": 보정본이 있으면 보정 폴더의 기본값, 없으면 원본 폴더의 기본값 */
+/** 사진의 기본 공개 여부: 직접 준 A/B 컷이면 공개, 아니면 폴더 기본값 */
 export async function defaultVisibilityForPhoto(db: Db, photoId: string): Promise<Visibility> {
+	const [p] = await db
+		.select({ tier: photos.tier, tierManual: photos.tierManual })
+		.from(photos)
+		.where(eq(photos.id, photoId))
+		.limit(1);
+	if (p?.tierManual && p.tier) return 'public';
+	return folderVisibilityForPhoto(db, photoId);
+}
+
+/** 사진의 "폴더 기본값": 보정본이 있으면 보정 폴더의 기본값, 없으면 원본 폴더의 기본값 */
+export async function folderVisibilityForPhoto(db: Db, photoId: string): Promise<Visibility> {
 	const rows = await db
 		.select({ role: sources.role, def: sources.defaultVisibility })
 		.from(files)
@@ -60,42 +73,61 @@ export async function defaultTierForPhoto(db: Db, photoId: string): Promise<Tier
 	return rows.some((r) => r.tier === 'A') ? 'A' : rows.some((r) => r.tier === 'B') ? 'B' : null;
 }
 
-/** 컷을 직접 정한다. 숨김 사진을 A/B 로 올리면 공개로 바꾼다(그 뒤 숨기기로 다시 숨길 수 있다). */
+/**
+ * 컷을 직접 정한다. A/B 로 올리면 공개로(그 뒤 숨기기로 다시 숨길 수 있다).
+ * 컷 없음(또는 자동과 같은 값)으로 바꾸면, 공개 여부를 따로 정해 두지 않은 사진은 폴더 기본값(보통 숨김)으로 돌아간다.
+ */
 export async function setPhotoTierManual(
 	db: Db,
 	photoId: string,
 	tier: Tier | null
-): Promise<{ madePublic: boolean }> {
+): Promise<{ visibility: Visibility } | null> {
 	const [p] = await db
-		.select({ visibility: photos.visibility })
+		.select({ visibility: photos.visibility, visibilityManual: photos.visibilityManual })
 		.from(photos)
 		.where(eq(photos.id, photoId))
 		.limit(1);
-	if (!p) return { madePublic: false };
-	const madePublic = tier !== null && p.visibility === 'hidden';
-	// 자동 컷·폴더 기본값과 같아지면 '직접 바꿈' 표시를 남기지 않는다
-	const autoTier = await defaultTierForPhoto(db, photoId);
-	const defVis = madePublic ? await defaultVisibilityForPhoto(db, photoId) : null;
+	if (!p) return null;
+	// 자동 컷과 같아지면 '직접 바꿈' 표시를 남기지 않는다
+	const tierManual = tier !== (await defaultTierForPhoto(db, photoId));
+	const def: Visibility =
+		tierManual && tier ? 'public' : await folderVisibilityForPhoto(db, photoId);
+	// A/B 면 공개. 없음이면 직접 정한 공개 여부는 그대로, 아니면 새 기본값(폴더 기본값)
+	const visibility: Visibility = tier ? 'public' : p.visibilityManual ? p.visibility : def;
 	await db
 		.update(photos)
 		.set({
 			tier,
-			tierManual: tier !== autoTier,
-			...(madePublic
-				? { visibility: 'public' as const, visibilityManual: defVis !== 'public' }
-				: {}),
+			tierManual,
+			visibility,
+			visibilityManual: visibility !== def,
 			updatedAt: new Date()
 		})
 		.where(eq(photos.id, photoId));
-	return { madePublic };
+	return { visibility };
 }
 
-/** 직접 정한 컷을 풀고 자동 컷으로. 공개 여부는 그대로 둔다(따로 되돌린다). */
+/** 직접 정한 컷을 풀고 자동 컷으로. 공개 여부를 따로 정해 두지 않았으면 그것도 기본값으로. */
 export async function resetPhotoTier(db: Db, photoId: string): Promise<Tier | null> {
+	const [p] = await db
+		.select({ visibility: photos.visibility, visibilityManual: photos.visibilityManual })
+		.from(photos)
+		.where(eq(photos.id, photoId))
+		.limit(1);
+	if (!p) return null;
 	const t = await defaultTierForPhoto(db, photoId);
+	// 자동 컷(보정 폴더 A/B)은 폴더 기본값을 따른다 — A/B 로 공개를 강제하는 건 직접 준 컷만
+	const def = await folderVisibilityForPhoto(db, photoId);
+	const visibility = p.visibilityManual ? p.visibility : def;
 	await db
 		.update(photos)
-		.set({ tier: t, tierManual: false, updatedAt: new Date() })
+		.set({
+			tier: t,
+			tierManual: false,
+			visibility,
+			visibilityManual: visibility !== def,
+			updatedAt: new Date()
+		})
 		.where(eq(photos.id, photoId));
 	return t;
 }
@@ -114,7 +146,10 @@ export async function applyVisibilityToSource(
 			.where(
 				and(
 					sql`exists (select 1 from ${files} f where f.photo_id = ${photos.id} and f.source_id = ${sourceId})`,
-					includeManual ? sql`true` : eq(photos.visibilityManual, false)
+					// 직접 준 A/B 컷 사진은 폴더와 상관없이 공개가 기본이라 '직접 바꾼 것 빼고'에서는 건드리지 않는다
+					includeManual
+						? sql`true`
+						: sql`not ${photos.visibilityManual} and not (${photos.tierManual} and ${photos.tier} is not null)`
 				)
 			)
 	).map((r) => r.id);
@@ -123,7 +158,15 @@ export async function applyVisibilityToSource(
 			.update(photos)
 			.set({
 				visibility: v,
-				...(includeManual ? { visibilityManual: false } : {}),
+				// 전부 적용: 직접 준 A/B 컷 사진을 숨기면 그것만 기본값(공개)과 다르다
+				...(includeManual
+					? {
+							visibilityManual:
+								v === 'public'
+									? sql<boolean>`false`
+									: sql<boolean>`${photos.tierManual} and ${photos.tier} is not null`
+						}
+					: {}),
 				updatedAt: new Date()
 			})
 			.where(inArray(photos.id, ids.slice(i, i + 500)));

@@ -108,6 +108,13 @@ void (async () => {
 	for (const id of ids) await recalcPhoto(db, id);
 	if (ids.length) log(`original-folder roles fixed: ${ids.length}`);
 })().catch((e) => console.error('[worker] original roles', e));
+// 직접 준 A/B 컷 사진의 공개는 컷의 일부(기본값이 공개) — 예전 규칙으로 남은 '공개 직접 바꿈' 표시를 지운다
+void db
+	.execute(
+		sql`update ${photos} set visibility_manual = false
+		    where visibility_manual and tier_manual and tier is not null and visibility = 'public'`
+	)
+	.catch((e) => console.error('[worker] tier visibility', e));
 void requeueStaleEmbeddings()
 	.then((n) => n && log(`stale embeddings requeued: ${n}`))
 	.catch((e) => console.error('[worker] stale embeddings', e));

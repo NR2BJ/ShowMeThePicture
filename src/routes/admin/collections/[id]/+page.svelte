@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	const c = $derived(data.c);
@@ -23,7 +24,16 @@
 	{#if form?.error}<p class="notice error">{form.error}</p>{/if}
 	{#if form?.ok}<p class="notice">{form.ok}</p>{/if}
 
-	<form method="POST" action="?/save" class="edit">
+	<!-- 폼은 모두 use:enhance — 사진 순서·커버·빼기를 눌러도 보던 자리 그대로 (예전엔 새로 불러 맨 위로 갔다).
+	     저장 폼은 서버 값으로 다시 채워지므로 reset 하지 않는다 -->
+	<form
+		method="POST"
+		action="?/save"
+		class="edit"
+		use:enhance={() =>
+			({ update }) =>
+				update({ reset: false })}
+	>
 		<label class="field"
 			><span>제목</span><input type="text" name="title" value={c.title} required /></label
 		>
@@ -61,7 +71,7 @@
 		{/if}
 	</form>
 	{#if c.kind === 'smart'}
-		<form method="POST" action="?/rebuild" class="inline">
+		<form method="POST" action="?/rebuild" class="inline" use:enhance>
 			<button class="btn quiet" type="submit">규칙 다시 계산</button>
 		</form>
 	{/if}
@@ -79,14 +89,14 @@
 				<a href={`/p/${it.id}?ctx=c:${c.slug}`}><img src={it.thumb} alt="" loading="lazy" /></a>
 				<div class="acts mono">
 					{#if c.kind === 'manual' && c.sort === 'manual'}
-						<form method="POST" action="?/move">
+						<form method="POST" action="?/move" use:enhance>
 							<input type="hidden" name="photoId" value={it.id} /><input
 								type="hidden"
 								name="dir"
 								value="up"
 							/><button type="submit" disabled={i === 0} title="앞으로">←</button>
 						</form>
-						<form method="POST" action="?/move">
+						<form method="POST" action="?/move" use:enhance>
 							<input type="hidden" name="photoId" value={it.id} /><input
 								type="hidden"
 								name="dir"
@@ -94,13 +104,13 @@
 							/><button type="submit" disabled={i === c.items.length - 1} title="뒤로">→</button>
 						</form>
 					{/if}
-					<form method="POST" action="?/cover">
+					<form method="POST" action="?/cover" use:enhance>
 						<input type="hidden" name="photoId" value={it.id} /><button type="submit" title="커버로"
 							>{c.coverPhotoId === it.id ? '커버' : '커버로'}</button
 						>
 					</form>
 					{#if c.kind === 'manual'}
-						<form method="POST" action="?/remove">
+						<form method="POST" action="?/remove" use:enhance>
 							<input type="hidden" name="photoId" value={it.id} /><button
 								type="submit"
 								class="danger"

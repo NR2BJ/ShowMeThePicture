@@ -481,7 +481,9 @@
 								class="tb"
 								class:on={(data.photo.tier ?? '') === t}
 								aria-pressed={(data.photo.tier ?? '') === t}
-								title={t ? `${label}으로 (숨김이면 공개로 바뀜)` : '컷 표시를 뺍니다'}
+								title={t
+									? `${label}으로 (숨김이면 공개로 바뀜)`
+									: '컷 표시를 뺍니다 (A/B 로 공개됐던 사진은 폴더 기본값으로 — 컷 없이 공개하려면 공개하기)'}
 								>{label}</button
 							>
 						{/each}

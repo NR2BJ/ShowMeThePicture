@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { stackTable } from '#lib/actions/stackTable.ts';
 	import RollForm from '#lib/components/RollForm.svelte';
 	import type { PageProps } from './$types';
@@ -22,10 +23,20 @@
 	// 디스크에서 사라진 폴더 (이름을 바꿨거나 지웠다) — 지울 수 있다
 	const gone = (f: Folder) => f.liveCount === 0;
 	const goneCount = $derived(data.folders.filter(gone).length);
-	function confirmRemove(e: SubmitEvent, f: Folder) {
-		if (!confirm(`'${f.relDir || '(루트)'}' 폴더 정보를 지울까요? 적어 둔 제목·장비 정보도 함께 지워집니다.`))
-			e.preventDefault();
-	}
+	// 폼은 모두 use:enhance — 저장·지우기 뒤에도 보던 자리 그대로 (예전엔 페이지를 새로 불러 맨 위로 갔다).
+	// enhance 는 onsubmit 의 preventDefault 를 보지 않으므로 확인 창은 enhance 콜백에서 cancel 로.
+	const confirmRemove =
+		(f: Folder): SubmitFunction =>
+		({ cancel }) => {
+			if (
+				!confirm(
+					`'${f.relDir || '(루트)'}' 폴더 정보를 지울까요? 적어 둔 제목·장비 정보도 함께 지워집니다.`
+				)
+			)
+				cancel();
+			// action 의 ?tab= 이 지금 주소와 달라도(탭 없이 들어온 경우) 이 페이지에 그대로 적용 — 이동하면 맨 위로 간다
+			return ({ update }) => update({ navigate: false });
+		};
 </script>
 
 <section class="admin-page">
@@ -35,12 +46,14 @@
 			'{form.title}' 저장 → 확정 목록. {#if form.hasDate}파일 {form.applied}개의 날짜를 현상월로
 				맞췄습니다.{:else}현상월이 비어 있어 날짜는 그대로 두었습니다.{/if}
 		</p>{/if}
-	{#if form?.removed !== undefined}<p class="notice">'{form.removed}' 폴더 정보를 지웠습니다.</p>{/if}
+	{#if form?.removed !== undefined}<p class="notice">
+			'{form.removed}' 폴더 정보를 지웠습니다.
+		</p>{/if}
 	{#if goneCount}
 		<p class="notice">
-			디스크에 없는 폴더 {goneCount}개 — 이름을 바꿨거나 지운 폴더입니다. ‘폴더 없음’ 표시 옆의 지우기로
-			정리하세요. (앞으로는 스캔이 자동으로 정리합니다: 폴더명에서 읽기만 한 정보는 지우고, 저장한 정보는 이름이
-			바뀐 폴더로 옮깁니다.)
+			디스크에 없는 폴더 {goneCount}개 — 이름을 바꿨거나 지운 폴더입니다. ‘폴더 없음’ 표시 옆의
+			지우기로 정리하세요. (앞으로는 스캔이 자동으로 정리합니다: 폴더명에서 읽기만 한 정보는 지우고,
+			저장한 정보는 이름이 바뀐 폴더로 옮깁니다.)
 		</p>
 	{/if}
 
@@ -70,7 +83,7 @@
 						method="POST"
 						action={`?/remove&tab=${data.tab}`}
 						class="gone"
-						onsubmit={(e) => confirmRemove(e, f)}
+						use:enhance={confirmRemove(f)}
 					>
 						<input type="hidden" name="id" value={f.id} />
 						<input type="hidden" name="title" value={f.title ?? f.relDir} />
@@ -117,7 +130,7 @@
 							>{#if gone(f)}<form
 									method="POST"
 									action={`?/remove&tab=${data.tab}`}
-									onsubmit={(e) => confirmRemove(e, f)}
+									use:enhance={confirmRemove(f)}
 								>
 									<input type="hidden" name="id" value={f.id} />
 									<input type="hidden" name="title" value={f.title ?? f.relDir} />

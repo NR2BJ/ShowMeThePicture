@@ -101,9 +101,7 @@
 		if (s.wx !== 'here') set({ wx: 'here' });
 	}
 	// 고른 도시 이름 (좌표 빼고)
-	const cityName = $derived(
-		s.wx && s.wx !== 'here' ? (parseCity(s.wx)?.name ?? s.wx) : ''
-	);
+	const cityName = $derived(s.wx && s.wx !== 'here' ? (parseCity(s.wx)?.name ?? s.wx) : '');
 	$effect(() => {
 		city = cityName;
 	});
@@ -154,7 +152,8 @@
 		hitBusy = true;
 		try {
 			hits = await searchCities(v);
-			if (!hits.length) hitErr = `'${v}' 을(를) 찾지 못했습니다 — 시·구 이름이나 영어 이름으로 찾아보세요.`;
+			if (!hits.length)
+				hitErr = `'${v}' 을(를) 찾지 못했습니다 — 시·구 이름이나 영어 이름으로 찾아보세요.`;
 		} catch (err) {
 			hits = null;
 			hitErr = (err as Error).message;
@@ -256,7 +255,8 @@
 			</div>
 			<a class="start" href={playHref} onclick={start}>시작 ▸</a>
 			<p class="hint mono">
-				시작하면 전체화면으로 열립니다(안 되는 브라우저는 화면을 한 번 누르면). 누르거나 마우스를 움직이면 메뉴가 나오고, 가만히 두면 메뉴와 커서가 숨습니다. 브라우저 메뉴의 ‘홈 화면에
+				시작하면 전체화면으로 열립니다(안 되는 브라우저는 화면을 한 번 누르면). 누르거나 마우스를
+				움직이면 메뉴가 나오고, 가만히 두면 메뉴와 커서가 숨습니다. 브라우저 메뉴의 ‘홈 화면에
 				추가’로 앱처럼 쓰면 주소창 없이 열립니다.
 			</p>
 		</div>

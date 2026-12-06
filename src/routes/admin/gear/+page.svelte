@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { stackTable } from '#lib/actions/stackTable.ts';
 	import FormatSelect from '#lib/components/FormatSelect.svelte';
 	import type { PageProps } from './$types';
@@ -114,7 +115,17 @@
 </script>
 
 {#snippet editForm(g: Gear)}
-	<form method="POST" action="?/update" class="edit">
+	<!-- 폼은 모두 use:enhance — 저장·삭제·추가 뒤에도 보던 자리 그대로. 수정 칸은 저장되면 닫는다 -->
+	<form
+		method="POST"
+		action="?/update"
+		class="edit"
+		use:enhance={() =>
+			async ({ result, update }) => {
+				await update({ reset: false });
+				if (result.type === 'success') open[g.id] = false;
+			}}
+	>
 		<input type="hidden" name="id" value={g.id} />
 		<div class="cols">
 			<label class="field"
@@ -210,13 +221,13 @@
 								<form
 									method="POST"
 									action="?/delete"
-									onsubmit={(e) => {
+									use:enhance={({ cancel }) => {
 										if (
 											!confirm(
 												`'${g.name}' 을(를) 지울까요? 이미 채워진 폴더/사진 값은 그대로 남습니다.`
 											)
 										)
-											e.preventDefault();
+											cancel();
 									}}
 								>
 									<input type="hidden" name="id" value={g.id} /><button
@@ -236,7 +247,7 @@
 	{/if}
 
 	<h2>추가</h2>
-	<form method="POST" action="?/add" class="add">
+	<form method="POST" action="?/add" class="add" use:enhance>
 		<div class="cols">
 			<label class="field"
 				><span>종류</span>
