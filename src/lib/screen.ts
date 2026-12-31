@@ -92,7 +92,8 @@ export function parseScreen(p: URLSearchParams): ScreenSettings {
 	const sec = Number(p.get('sec'));
 	return {
 		col: p.get('col') || null,
-		filter: parseFilter(p),
+		// 공개/숨김 축은 쓰지 않는다 (늘 공개만)
+		filter: { ...parseFilter(p), vis: undefined },
 		orient: bool(p.get('orient'), DEFAULTS.orient),
 		order: pick(p.get('order'), ['shuffle', 'date'], DEFAULTS.order),
 		sec: (INTERVALS as readonly number[]).includes(sec) ? sec : DEFAULTS.sec,

@@ -49,10 +49,13 @@ export function baseConds(o: { scope: Scope; admin: boolean; filter?: ArchiveFil
 
 /** 손님 필터: 손님에게 '컷 없음'은 A/B 가 아닌 사진 전부(관리자의 '컷 없음'+'원본만') — 보정본 유무는 관리용 구분 */
 function guestFilter(f: ArchiveFilter | undefined): ArchiveFilter | undefined {
-	if (!f?.kind?.length) return f;
+	if (!f) return f;
+	// 공개/숨김은 관리자용 축 — 손님은 늘 공개만 본다
+	const g = { ...f, vis: undefined };
+	if (!f.kind?.length) return g;
 	const kind: KindKey[] = f.kind.filter((k) => k !== 'original');
 	if (kind.includes('none')) kind.push('original');
-	return { ...f, kind: kind.length ? kind : undefined };
+	return { ...g, kind: kind.length ? kind : undefined };
 }
 
 /** 보정본(edit 파일)이 있는 사진 — 컷이 없을 때 '컷 없음'(보정했지만 뺀 것)과 '원본만'을 가른다.
@@ -64,6 +67,7 @@ export function filterConds(f: ArchiveFilter | undefined): SQL[] {
 	const conds: SQL[] = [];
 	if (!f) return conds;
 	if (f.medium?.length) conds.push(inArray(photos.medium, f.medium));
+	if (f.vis?.length) conds.push(inArray(photos.visibility, f.vis));
 	if (f.kind?.length) {
 		const parts: SQL[] = [];
 		if (f.kind.includes('A')) parts.push(eq(photos.tier, 'A'));

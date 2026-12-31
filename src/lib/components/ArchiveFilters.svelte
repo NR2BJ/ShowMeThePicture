@@ -7,23 +7,29 @@
 		KIND_LABEL,
 		MEDIUMS,
 		MEDIUM_LABEL,
+		VISES,
+		VIS_LABEL,
 		archiveHref,
 		isFilterActive,
 		type ArchiveFacets,
 		type ArchiveFilter,
 		type KindKey,
-		type MediumKey
+		type MediumKey,
+		type VisKey
 	} from '#lib/archive.ts';
 
 	// hrefFor: 필터 → 주소 (기본은 /archive; 검색 페이지는 검색어·보기를 붙인 /search 주소)
 	let {
 		filter,
 		facets,
-		hrefFor = (f: ArchiveFilter) => archiveHref(f)
+		hrefFor = (f: ArchiveFilter) => archiveHref(f),
+		showVis = true
 	}: {
 		filter: ArchiveFilter;
 		facets: ArchiveFacets;
 		hrefFor?: (f: ArchiveFilter) => string;
+		/** 관리자용 공개/숨김 칩. 공개 사진만 쓰는 화면(스크린세이버)은 끈다 */
+		showVis?: boolean;
 	} = $props();
 
 	function apply(next: ArchiveFilter) {
@@ -43,6 +49,7 @@
 	}
 	const mediumOn = (m: MediumKey) => !!filter.medium?.length && filter.medium.includes(m);
 	const kindOn = (k: KindKey) => !!filter.kind?.length && filter.kind.includes(k);
+	const visOn = (v: VisKey) => !!filter.vis?.length && filter.vis.includes(v);
 	function pick(key: 'camera' | 'lens' | 'film', e: Event) {
 		const v = (e.currentTarget as HTMLSelectElement).value;
 		apply({ ...filter, [key]: v || undefined });
@@ -55,7 +62,10 @@
 	// 0장인 선택지는 숨긴다(고른 것은 남김). 고를 게 하나뿐인 묶음·선택 상자는 통째로 숨긴다
 	// (예: F31fd 폴더에서는 매체가 디지털뿐이라 매체 묶음이 없다. 원본만 폴더라도 직접 A/B 로 올린 사진이 있으면 A/B 가 보인다)
 	const mediums = $derived(MEDIUMS.filter((m) => facets.medium[m] > 0 || mediumOn(m)));
-	const kinds = $derived(kindKeys.filter((k) => facets.kind[k] > 0 || kindOn(k)));
+	// 공개/숨김을 고른 동안에는 0장인 컷도 흐리게 남긴다 — 칩이 사라지면 그런 필터가 없는 줄 알게 된다
+	const kinds = $derived(
+		kindKeys.filter((k) => facets.kind[k] > 0 || kindOn(k) || (admin && !!filter.vis))
+	);
 	// 선택지가 하나여도 그게 전체가 아니면(손님: A컷만 있고 컷 없는 사진도 섞인 경우) 고를 의미가 있다
 	const kindAll = $derived(KINDS.reduce((n, k) => n + facets.kind[k], 0));
 	const showKinds = $derived(
@@ -65,6 +75,7 @@
 	const activeCount = $derived(
 		(filter.medium?.length ? 1 : 0) +
 			(filter.kind?.length ? 1 : 0) +
+			(filter.vis?.length ? 1 : 0) +
 			(filter.camera ? 1 : 0) +
 			(filter.lens ? 1 : 0) +
 			(filter.film ? 1 : 0)
@@ -109,6 +120,22 @@
 					aria-pressed={kindOn(k)}
 					onclick={() => apply({ ...filter, kind: toggle(KINDS, filter.kind, k) })}
 					>{KIND_LABEL[k]} <span class="n">{facets.kind[k]}</span></button
+				>
+			{/each}
+		</div>
+	{/if}
+	<!-- 관리자만: 공개/숨김. 0장이어도 둘 다 늘 보인다. 하나만 의미가 있어(둘 다 = 전체) 다른 쪽을 누르면 그쪽으로 바뀐다 -->
+	{#if admin && showVis}
+		<div class="group" role="group" aria-label="공개 여부">
+			{#each VISES as v (v)}
+				<button
+					type="button"
+					class="chip"
+					class:on={visOn(v)}
+					class:empty={!facets.vis[v]}
+					aria-pressed={visOn(v)}
+					onclick={() => apply({ ...filter, vis: visOn(v) ? undefined : [v] })}
+					>{VIS_LABEL[v]} <span class="n">{facets.vis[v]}</span></button
 				>
 			{/each}
 		</div>

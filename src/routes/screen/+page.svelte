@@ -280,7 +280,12 @@
 				</div>
 				{#if !s.col}
 					<div class="filterbox">
-						<ArchiveFilters filter={s.filter} facets={data.facets} hrefFor={filterHref} />
+						<ArchiveFilters
+							filter={s.filter}
+							facets={data.facets}
+							hrefFor={filterHref}
+							showVis={false}
+						/>
 					</div>
 				{/if}
 				<p class="count mono">

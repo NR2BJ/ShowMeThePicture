@@ -67,10 +67,16 @@ export const KIND_LABEL: Record<KindKey, string> = {
 	original: '원본만'
 };
 
-/** 아카이브 필터. 비어 있으면 전체. medium/kind 는 집합(비면 전체), camera/lens/film 은 유효 장비와 정확히 일치. */
+/** 공개 여부 — 관리자만 쓰는 축. 손님에게는 어차피 공개만 보이므로 서버가 무시한다(guestFilter) */
+export const VISES = ['public', 'hidden'] as const;
+export type VisKey = (typeof VISES)[number];
+export const VIS_LABEL: Record<VisKey, string> = { public: '공개', hidden: '숨김' };
+
+/** 아카이브 필터. 비어 있으면 전체. medium/kind/vis 는 집합(비면 전체), camera/lens/film 은 유효 장비와 정확히 일치. */
 export type ArchiveFilter = {
 	medium?: MediumKey[];
 	kind?: KindKey[];
+	vis?: VisKey[];
 	camera?: string;
 	lens?: string;
 	film?: string;
@@ -80,6 +86,7 @@ export type FacetValue = { v: string; n: number };
 export type ArchiveFacets = {
 	medium: Record<MediumKey, number>;
 	kind: Record<KindKey, number>;
+	vis: Record<VisKey, number>;
 	camera: FacetValue[];
 	lens: FacetValue[];
 	film: FacetValue[];
@@ -98,6 +105,8 @@ export function parseFilter(params: URLSearchParams): ArchiveFilter {
 	if (m) f.medium = m;
 	const k = pickList(params.get('kind'), KINDS);
 	if (k) f.kind = k;
+	const v = pickList(params.get('vis'), VISES);
+	if (v) f.vis = v;
 	for (const key of ['camera', 'lens', 'film'] as const) {
 		const v = params.get(key)?.trim();
 		if (v) f[key] = v.slice(0, 200);
@@ -109,6 +118,7 @@ export function filterParams(f: ArchiveFilter): URLSearchParams {
 	const p = new URLSearchParams();
 	if (f.medium?.length) p.set('medium', f.medium.join(','));
 	if (f.kind?.length) p.set('kind', f.kind.join(','));
+	if (f.vis?.length) p.set('vis', f.vis.join(','));
 	for (const key of ['camera', 'lens', 'film'] as const) if (f[key]) p.set(key, f[key]);
 	return p;
 }

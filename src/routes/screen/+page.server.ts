@@ -13,6 +13,7 @@ const OG: OgMeta = { title: '스크린세이버' };
 const EMPTY_FACETS: ArchiveFacets = {
 	medium: { film: 0, digital: 0 },
 	kind: { A: 0, B: 0, none: 0, original: 0 },
+	vis: { public: 0, hidden: 0 },
 	camera: [],
 	lens: [],
 	film: []
@@ -34,7 +35,8 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		listCollections(db(), admin),
 		settings.col
 			? Promise.resolve(EMPTY_FACETS)
-			: archiveFacets(db(), { admin, filter: settings.filter }),
+			: // 스크린세이버는 관리자도 공개 사진만 — 칩의 장수도 공개만 센다
+				archiveFacets(db(), { admin, filter: { ...settings.filter, vis: ['public'] } }),
 		screenSlides(db(), { admin, settings })
 	]);
 	// 미리보기용 사진: 가로·세로 하나씩 (고른 범위 안에서 매번 다른 것)

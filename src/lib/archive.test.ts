@@ -24,6 +24,8 @@ describe('parseFilter', () => {
 		expect(parseFilter(sp('kind=zzz'))).toEqual({});
 		expect(parseFilter(sp('kind=original,none'))).toEqual({ kind: ['none', 'original'] });
 		expect(parseFilter(sp('kind=A,B,none,original'))).toEqual({});
+		expect(parseFilter(sp('vis=public&kind=none'))).toEqual({ vis: ['public'], kind: ['none'] });
+		expect(parseFilter(sp('vis=public,hidden'))).toEqual({});
 	});
 	it('장비 축: 공백 제거, 빈 값 무시', () => {
 		expect(parseFilter(sp('camera=%20NX500%20&lens=&film=Kodak+ColorPlus+200'))).toEqual({
@@ -32,7 +34,7 @@ describe('parseFilter', () => {
 		});
 	});
 	it('주소·ctx 왕복', () => {
-		const f = parseFilter(sp('medium=film&kind=A,original&camera=Rollei 35S'));
+		const f = parseFilter(sp('medium=film&kind=A,original&vis=hidden&camera=Rollei 35S'));
 		expect(parseFilter(filterParams(f))).toEqual(f);
 		expect(filterFromCtx(archiveCtx(f))).toEqual(f);
 		expect(archiveCtx({})).toBe('archive');

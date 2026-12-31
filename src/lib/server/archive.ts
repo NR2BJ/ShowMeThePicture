@@ -4,13 +4,15 @@ import {
 	KINDS,
 	MEDIUMS,
 	UNKNOWN_MONTH,
+	VISES,
 	isMonthKey,
 	type ArchiveFacets,
 	type ArchiveFilter,
 	type FacetValue,
 	type KindKey,
 	type MediumKey,
-	type MonthBucket
+	type MonthBucket,
+	type VisKey
 } from '#lib/archive.ts';
 import type { Db } from './db';
 import { files, gear, photoMeta, photos } from './db/schema';
@@ -124,12 +126,15 @@ export async function archiveFacets(db: Db, o: ArchiveOpts): Promise<ArchiveFace
 		((await db.execute(q)) as unknown as { v: string | null; n: number }[])
 			.filter((r) => r.v !== null)
 			.map((r) => ({ v: r.v as string, n: Number(r.n) }));
-	const [medium, kind, camera, lens, film] = await Promise.all([
+	const [medium, kind, vis, camera, lens, film] = await Promise.all([
 		run(
 			sql`select ${photos.medium}::text as v, count(*)::int as n ${from} where ${where('medium')} group by 1`
 		),
 		run(
 			sql`select case when ${photos.tier} is not null then ${photos.tier}::text when ${hasEdit} then 'none' else 'original' end as v, count(*)::int as n ${from} where ${where('kind')} group by 1`
+		),
+		run(
+			sql`select ${photos.visibility}::text as v, count(*)::int as n ${from} where ${where('vis')} group by 1`
 		),
 		run(
 			sql`select ${photoMeta.camera} as v, count(*)::int as n ${from} where ${where('camera')} and ${photoMeta.camera} is not null group by 1 order by 2 desc, 1`
@@ -155,6 +160,7 @@ export async function archiveFacets(db: Db, o: ArchiveOpts): Promise<ArchiveFace
 	return {
 		medium: rec<MediumKey>(MEDIUMS, medium),
 		kind: kinds,
+		vis: rec<VisKey>(VISES, vis),
 		camera,
 		lens,
 		film
