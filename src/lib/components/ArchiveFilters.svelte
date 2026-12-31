@@ -93,9 +93,10 @@
 	class:on={active}
 	aria-expanded={open}
 	onclick={() => (open = !open)}
-	>필터{#if activeCount}&nbsp;· {activeCount}{/if}
-	<span aria-hidden="true">{open ? '▴' : '▾'}</span></button
 >
+	필터{#if activeCount}&nbsp;· {activeCount}{/if}
+	<span aria-hidden="true">{open ? '▴' : '▾'}</span>
+</button>
 <div class="filters mono" class:open aria-label="필터">
 	<!-- 고른 매체는 다른 필터 때문에 반대쪽이 0장이 돼도 남긴다 — 다시 눌러 끌 수 있게 -->
 	{#if mediums.length > 1 || filter.medium}
@@ -108,8 +109,9 @@
 					class:empty={!facets.medium[m]}
 					aria-pressed={mediumOn(m)}
 					onclick={() => apply({ ...filter, medium: one(filter.medium, m) })}
-					>{MEDIUM_LABEL[m]} <span class="n">{facets.medium[m]}</span></button
 				>
+					{MEDIUM_LABEL[m]} <span class="n">{facets.medium[m]}</span>
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -123,8 +125,9 @@
 					class:empty={!facets.kind[k]}
 					aria-pressed={kindOn(k)}
 					onclick={() => apply({ ...filter, kind: toggle(KINDS, filter.kind, k) })}
-					>{KIND_LABEL[k]} <span class="n">{facets.kind[k]}</span></button
 				>
+					{KIND_LABEL[k]} <span class="n">{facets.kind[k]}</span>
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -139,8 +142,9 @@
 					class:empty={!facets.vis[v]}
 					aria-pressed={visOn(v)}
 					onclick={() => apply({ ...filter, vis: one(filter.vis, v) })}
-					>{VIS_LABEL[v]} <span class="n">{facets.vis[v]}</span></button
 				>
+					{VIS_LABEL[v]} <span class="n">{facets.vis[v]}</span>
+				</button>
 			{/each}
 		</div>
 	{/if}

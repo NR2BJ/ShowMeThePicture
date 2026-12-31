@@ -16,10 +16,10 @@
 		<span><b>TODAY</b> {data.summary.today}</span>
 		<span class="sep">|</span>
 		<span><b>TOTAL</b> {data.summary.total}</span>
-		<span class="dim small"
-			>어제 {data.summary.yesterday} · 사진 조회 오늘 {data.summary.viewsToday} · 전체 {data.summary
-				.viewsTotal}</span
-		>
+		<span class="dim small">
+			어제 {data.summary.yesterday} · 사진 조회 오늘 {data.summary.viewsToday} · 전체 {data.summary
+				.viewsTotal}
+		</span>
 	</div>
 
 	<p class="dim note">
@@ -34,9 +34,9 @@
 	<ol class="days mono">
 		{#each data.daily as d (d.day)}
 			<li>
-				<span class="dd" class:weekend={wd(d.day) === '일' || wd(d.day) === '토'}
-					>{md(d.day)} <small>{wd(d.day)}</small></span
-				>
+				<span class="dd" class:weekend={wd(d.day) === '일' || wd(d.day) === '토'}>
+					{md(d.day)} <small>{wd(d.day)}</small>
+				</span>
 				<span class="bars">
 					<span class="bar v" style:width={w(d.visitors)}></span>
 					<span class="bar p" style:width={w(d.views)}></span>

@@ -13,14 +13,16 @@
 		{#each Array(14) as _, i (i)}<i></i>{/each}
 	</div>
 	<div class="row">
-		<span class="t"
-			>▸ {p.hh}:{p.mm}{#if o.secs}:{p.ss}{/if}{#if o.h12}&nbsp;{p.ampm}{/if}</span
-		>
+		<span class="t">
+			▸ {p.hh}:{p.mm}{#if o.secs}:{p.ss}{/if}{#if o.h12}&nbsp;{p.ampm}{/if}
+		</span>
 		<span class="st">{stock}</span>
 		<span class="fr">{frame}</span>
-		{#if o.date}<span class="d"
-				>◂ {now.getFullYear()} {pad(now.getMonth() + 1)} {pad(now.getDate())}</span
-			>{/if}
+		{#if o.date}<span class="d">
+				◂ {now.getFullYear()}
+				{pad(now.getMonth() + 1)}
+				{pad(now.getDate())}
+			</span>{/if}
 	</div>
 	<div class="holes" aria-hidden="true">
 		{#each Array(14) as _, i (i)}<i></i>{/each}

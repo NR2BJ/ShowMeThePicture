@@ -17,8 +17,9 @@
 	{#if legacy}<option value={legacy} selected>{legacy} (예전 값)</option>{/if}
 	{#if kind !== 'film'}
 		<optgroup label="디지털">
-			{#each DIGITAL_FORMATS as f (f)}<option value={f} selected={f === value}>{label(f)}</option
-				>{/each}
+			{#each DIGITAL_FORMATS as f (f)}<option value={f} selected={f === value}>
+					{label(f)}
+				</option>{/each}
 		</optgroup>
 	{/if}
 	<optgroup label="필름">

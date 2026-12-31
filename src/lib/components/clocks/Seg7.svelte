@@ -30,13 +30,13 @@
 </script>
 
 {#if ch === "'"}
-	<svg viewBox="0 0 4 18" class="narrow" aria-hidden="true"
-		><polygon points="1.5,0.5 3,0.5 2,5 0.8,5" /></svg
-	>
+	<svg viewBox="0 0 4 18" class="narrow" aria-hidden="true">
+		<polygon points="1.5,0.5 3,0.5 2,5 0.8,5" />
+	</svg>
 {:else if ch === ':'}
-	<svg viewBox="0 0 4 18" class="narrow" aria-hidden="true"
-		><rect x="1" y="5" width="2" height="2" /><rect x="1" y="11" width="2" height="2" /></svg
-	>
+	<svg viewBox="0 0 4 18" class="narrow" aria-hidden="true">
+		<rect x="1" y="5" width="2" height="2" /><rect x="1" y="11" width="2" height="2" />
+	</svg>
 {:else if ch === ' '}
 	<svg viewBox="0 0 5 18" class="gap" aria-hidden="true"></svg>
 {:else}

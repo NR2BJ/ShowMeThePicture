@@ -14,9 +14,9 @@
 		</p>
 	{/if}
 	<div class="acts">
-		{#if !notFound}<button class="btn" type="button" onclick={() => location.reload()}
-				>다시 불러오기</button
-			>{/if}
+		{#if !notFound}<button class="btn" type="button" onclick={() => location.reload()}>
+				다시 불러오기
+			</button>{/if}
 		<a class="btn quiet" href="/archive">아카이브로</a>
 	</div>
 </main>

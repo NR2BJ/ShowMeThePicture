@@ -192,9 +192,9 @@
 	<div class="bar">
 		<nav class="tabs mono" aria-label="페어링 상태">
 			{#each PAIR_TABS as t (t)}
-				<a href={`?tab=${t}`} class:on={data.tab === t}
-					>{PAIR_TAB_LABEL[t]} <span class="n">{counts[t]}</span></a
-				>
+				<a href={`?tab=${t}`} class:on={data.tab === t}>
+					{PAIR_TAB_LABEL[t]} <span class="n">{counts[t]}</span>
+				</a>
 			{/each}
 		</nav>
 		<div class="bulk">
@@ -261,10 +261,10 @@
 					</div>
 					<div class="cap mono">
 						<span class="name">보정 · {item.edit.filename}</span>
-						<span class="name"
-							>원본 · {item.original.filename}
-							<span class="dim">· {item.original.source}</span></span
-						>
+						<span class="name">
+							원본 · {item.original.filename}
+							<span class="dim">· {item.original.source}</span>
+						</span>
 						<span class="dim">점수 {item.score.toFixed(2)} · {item.method}</span>
 					</div>
 					<div class="acts">
@@ -279,8 +279,10 @@
 										originalId: item.original.id
 									},
 									item
-								)}>맞음</button
+								)}
 						>
+							맞음
+						</button>
 						<button
 							class="btn quiet"
 							type="button"
@@ -288,8 +290,10 @@
 								act(
 									{ action: 'rejectCandidate', editId: item.edit.id, originalId: item.original.id },
 									item
-								)}>아님</button
+								)}
 						>
+							아님
+						</button>
 					</div>
 				</div>
 			{:else}
@@ -336,11 +340,11 @@
 {#if peek}
 	<div class="peek" style={peek.style} aria-hidden="true">
 		<img src={peek.item.original.thumb} alt="" />
-		<span class="mono"
-			>원본 · {peek.item.original.filename}<br /><span class="dim"
-				>{peek.item.original.source} · {peek.item.original.relPath}</span
-			></span
-		>
+		<span class="mono">
+			원본 · {peek.item.original.filename}<br /><span class="dim">
+				{peek.item.original.source} · {peek.item.original.relPath}
+			</span>
+		</span>
 	</div>
 {/if}
 
@@ -359,9 +363,9 @@
 			<figure>
 				<img src={m.original.preview} alt="" />
 				<figcaption class="mono">
-					원본 · {m.original.filename}<br /><span class="dim"
-						>{m.original.source} · {m.original.relPath}</span
-					>
+					원본 · {m.original.filename}<br /><span class="dim">
+						{m.original.source} · {m.original.relPath}
+					</span>
 				</figcaption>
 			</figure>
 			<figure>
@@ -379,26 +383,32 @@
 					<button
 						class="btn quiet"
 						type="button"
-						onclick={() => act({ action: 'unconfirm', photoId: m.photoId }, m)}>미확정으로</button
+						onclick={() => act({ action: 'unconfirm', photoId: m.photoId }, m)}
 					>
+						미확정으로
+					</button>
 				{:else}
 					<button
 						class="btn"
 						type="button"
-						onclick={() => act({ action: 'accept', photoId: m.photoId }, m)}>확정</button
+						onclick={() => act({ action: 'accept', photoId: m.photoId }, m)}
 					>
+						확정
+					</button>
 				{/if}
 				<button
 					class="btn danger"
 					type="button"
-					onclick={() => act({ action: 'unpair', editId: m.edit.id }, m)}>연결 풀기</button
+					onclick={() => act({ action: 'unpair', editId: m.edit.id }, m)}
 				>
+					연결 풀기
+				</button>
 				<button class="btn quiet" type="button" onclick={() => (modal = null)}>닫기</button>
 			</div>
-			<span class="hint dim"
-				>미확정으로 = 연결은 두고 '자동 묶임' 탭으로 되돌려 다시 검토 · 연결 풀기 = 보정본을 떼어
-				단독 사진으로</span
-			>
+			<span class="hint dim">
+				미확정으로 = 연결은 두고 '자동 묶임' 탭으로 되돌려 다시 검토 · 연결 풀기 = 보정본을 떼어
+				단독 사진으로
+			</span>
 		</div>
 	{/if}
 </dialog>

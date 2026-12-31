@@ -62,24 +62,20 @@
 		</div>
 	{/if}
 	<div class="grid">
-		<label class="field"
-			><span>제목</span><input type="text" name="title" value={f.title ?? ''} /></label
-		>
-		<label class="field"
-			><span>현상월</span><input
-				type="month"
-				name="developedAt"
-				value={month(f.developedAt)}
-			/></label
-		>
-		<label class="field"
-			><span>롤 번호</span><input
+		<label class="field">
+			<span>제목</span><input type="text" name="title" value={f.title ?? ''} />
+		</label>
+		<label class="field">
+			<span>현상월</span><input type="month" name="developedAt" value={month(f.developedAt)} />
+		</label>
+		<label class="field">
+			<span>롤 번호</span><input
 				type="text"
 				name="rollNo"
 				inputmode="numeric"
 				value={f.rollNo ?? ''}
-			/></label
-		>
+			/>
+		</label>
 		<label class="field">
 			<span>카메라</span>
 			<select name="camera" bind:value={camera}>
@@ -96,19 +92,15 @@
 				<GearSelect name="lens" value={f.lens} options={gear.lens} />
 			{/if}
 		</div>
-		<label class="field"
-			><span>필름</span><GearSelect
-				name="filmStock"
-				value={f.filmStock}
-				options={gear.film}
-			/></label
-		>
-		<label class="field"
-			><span>스캐너</span><input type="text" name="scanner" value={f.scanner ?? ''} /></label
-		>
-		<label class="field wide"
-			><span>메모</span><input type="text" name="notes" value={f.notes ?? ''} /></label
-		>
+		<label class="field">
+			<span>필름</span><GearSelect name="filmStock" value={f.filmStock} options={gear.film} />
+		</label>
+		<label class="field">
+			<span>스캐너</span><input type="text" name="scanner" value={f.scanner ?? ''} />
+		</label>
+		<label class="field wide">
+			<span>메모</span><input type="text" name="notes" value={f.notes ?? ''} />
+		</label>
 	</div>
 	<div class="acts">
 		<button class="btn" type="submit">저장하고 날짜 맞추기</button>

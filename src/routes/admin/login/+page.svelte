@@ -13,23 +13,23 @@
 		{#if form?.error}<p class="notice error">{form.error}</p>{/if}
 		<form method="POST">
 			<input type="hidden" name="next" value={data.next} />
-			<label class="field"
-				><span>아이디</span><input
+			<label class="field">
+				<span>아이디</span><input
 					type="text"
 					name="username"
 					autocomplete="username"
 					value={form?.username ?? ''}
 					required
-				/></label
-			>
-			<label class="field"
-				><span>비밀번호</span><input
+				/>
+			</label>
+			<label class="field">
+				<span>비밀번호</span><input
 					type="password"
 					name="password"
 					autocomplete="current-password"
 					required
-				/></label
-			>
+				/>
+			</label>
 			<button class="btn primary" type="submit">로그인</button>
 		</form>
 	{/if}

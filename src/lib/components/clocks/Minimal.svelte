@@ -7,9 +7,9 @@
 
 <div class="mn">
 	<div class="t">
-		{#if o.h12}<span class="ap">{p.ampmKo}</span>{/if}{p.hh}:{p.mm}{#if o.secs}<span class="s"
-				>{p.ss}</span
-			>{/if}
+		{#if o.h12}<span class="ap">{p.ampmKo}</span>{/if}{p.hh}:{p.mm}{#if o.secs}<span class="s">
+				{p.ss}
+			</span>{/if}
 	</div>
 	{#if o.date}<div class="d">{dateKo(now)}</div>{/if}
 </div>

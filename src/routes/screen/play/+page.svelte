@@ -523,25 +523,27 @@
 				<span class="mono n">{counter}{paused ? ' · 멈춤' : ''}{wxNote}</span>
 				<span class="sp"></span>
 				{#if canFs && !standalone}
-					<button type="button" class="b" onclick={toggleFs}
-						>{fs ? '전체화면 끝' : '전체화면'}</button
-					>
+					<button type="button" class="b" onclick={toggleFs}>
+						{fs ? '전체화면 끝' : '전체화면'}
+					</button>
 				{/if}
 				<a class="b" href={settingsHref}>설정</a>
 			</div>
 			<div class="nav">
-				<button type="button" class="b big" aria-label="이전 사진" onclick={() => void step(-1)}
-					>‹</button
-				>
+				<button type="button" class="b big" aria-label="이전 사진" onclick={() => void step(-1)}>
+					‹
+				</button>
 				<button
 					type="button"
 					class="b big"
 					aria-label={paused ? '계속' : '멈춤'}
-					onclick={togglePause}>{paused ? '▶' : '❚❚'}</button
+					onclick={togglePause}
 				>
-				<button type="button" class="b big" aria-label="다음 사진" onclick={() => void step(1)}
-					>›</button
-				>
+					{paused ? '▶' : '❚❚'}
+				</button>
+				<button type="button" class="b big" aria-label="다음 사진" onclick={() => void step(1)}>
+					›
+				</button>
 			</div>
 		</div>
 	{/if}

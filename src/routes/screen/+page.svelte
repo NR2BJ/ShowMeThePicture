@@ -244,14 +244,18 @@
 					type="button"
 					class="chip"
 					class:on={view === 'landscape'}
-					onclick={() => (view = 'landscape')}>가로 화면</button
+					onclick={() => (view = 'landscape')}
 				>
+					가로 화면
+				</button>
 				<button
 					type="button"
 					class="chip"
 					class:on={view === 'portrait'}
-					onclick={() => (view = 'portrait')}>세로 화면</button
+					onclick={() => (view = 'portrait')}
 				>
+					세로 화면
+				</button>
 			</div>
 			<a class="start" href={playHref} onclick={start}>시작 ▸</a>
 			<p class="hint mono">
@@ -311,8 +315,10 @@
 							type="button"
 							class="chip"
 							class:on={s.sec === n}
-							onclick={() => set({ sec: n })}>{secLabel(n)}</button
+							onclick={() => set({ sec: n })}
 						>
+							{secLabel(n)}
+						</button>
 					{/each}
 				</div>
 				<div class="chips mono" role="group" aria-label="순서">
@@ -320,27 +326,35 @@
 						type="button"
 						class="chip"
 						class:on={s.order === 'shuffle'}
-						onclick={() => set({ order: 'shuffle' })}>무작위</button
+						onclick={() => set({ order: 'shuffle' })}
 					>
+						무작위
+					</button>
 					<button
 						type="button"
 						class="chip"
 						class:on={s.order === 'date'}
-						onclick={() => set({ order: 'date' })}>최신순</button
+						onclick={() => set({ order: 'date' })}
 					>
+						최신순
+					</button>
 					<span class="gap"></span>
 					<button
 						type="button"
 						class="chip"
 						class:on={s.fit === 'cover'}
-						onclick={() => set({ fit: 'cover' })}>꽉 채우기</button
+						onclick={() => set({ fit: 'cover' })}
 					>
+						꽉 채우기
+					</button>
 					<button
 						type="button"
 						class="chip"
 						class:on={s.fit === 'contain'}
-						onclick={() => set({ fit: 'contain' })}>전체 보이기</button
+						onclick={() => set({ fit: 'contain' })}
 					>
+						전체 보이기
+					</button>
 				</div>
 				{#if s.fit === 'contain'}
 					<div class="chips mono" role="group" aria-label="레터박스">
@@ -349,14 +363,18 @@
 							type="button"
 							class="chip"
 							class:on={s.mat === 'blur'}
-							onclick={() => set({ mat: 'blur' })}>사진을 흐리게</button
+							onclick={() => set({ mat: 'blur' })}
 						>
+							사진을 흐리게
+						</button>
 						<button
 							type="button"
 							class="chip"
 							class:on={s.mat === 'black'}
-							onclick={() => set({ mat: 'black' })}>검정</button
+							onclick={() => set({ mat: 'black' })}
 						>
+							검정
+						</button>
 					</div>
 				{/if}
 				<label class="check" class:off={s.fit === 'contain'}>
@@ -366,10 +384,9 @@
 						disabled={s.fit === 'contain'}
 						onchange={(e) => set({ kb: e.currentTarget.checked })}
 					/>
-					<span
-						>보는 동안 사진을 천천히 확대·이동 <em>켄 번스 — 넘김 효과와는 별개, 꽉 채우기에서만</em
-						></span
-					>
+					<span>
+						보는 동안 사진을 천천히 확대·이동 <em>켄 번스 — 넘김 효과와는 별개, 꽉 채우기에서만</em>
+					</span>
 				</label>
 				<p class="note">
 					넘김은 시계에 맞춥니다 — 1분이면 매분 00초, 10초면 00·10·20…초, 5분이면 :00 :05 :10 …에
@@ -415,8 +432,10 @@
 							type="button"
 							class="chip"
 							class:on={s.pos === p}
-							onclick={() => set({ pos: p })}>{POS_LABEL[p]}</button
+							onclick={() => set({ pos: p })}
 						>
+							{POS_LABEL[p]}
+						</button>
 					{/each}
 				</div>
 				{#if s.pos === 'auto'}<p class="note">
@@ -428,44 +447,46 @@
 							type="button"
 							class="chip"
 							class:on={s.size === k}
-							onclick={() => set({ size: k })}>{label}</button
+							onclick={() => set({ size: k })}
 						>
+							{label}
+						</button>
 					{/each}
 				</div>
 				<div class="checks">
-					<label class="check"
-						><input
+					<label class="check">
+						<input
 							type="checkbox"
 							checked={s.date}
 							onchange={(e) => set({ date: e.currentTarget.checked })}
-						/><span>날짜</span></label
-					>
-					<label class="check"
-						><input
+						/><span>날짜</span>
+					</label>
+					<label class="check">
+						<input
 							type="checkbox"
 							checked={s.secs}
 							onchange={(e) => set({ secs: e.currentTarget.checked })}
-						/><span>초</span></label
-					>
-					<label class="check"
-						><input
+						/><span>초</span>
+					</label>
+					<label class="check">
+						<input
 							type="checkbox"
 							checked={s.h12}
 							onchange={(e) => set({ h12: e.currentTarget.checked })}
-						/><span>12시간제</span></label
-					>
+						/><span>12시간제</span>
+					</label>
 				</div>
 			</section>
 
 			<section>
 				<h2>날씨</h2>
 				<div class="chips mono" role="group" aria-label="날씨">
-					<button type="button" class="chip" class:on={!s.wx} onclick={() => set({ wx: '' })}
-						>끔</button
-					>
-					<button type="button" class="chip" class:on={s.wx === 'here'} onclick={askHere}
-						>현재 위치</button
-					>
+					<button type="button" class="chip" class:on={!s.wx} onclick={() => set({ wx: '' })}>
+						끔
+					</button>
+					<button type="button" class="chip" class:on={s.wx === 'here'} onclick={askHere}>
+						현재 위치
+					</button>
 				</div>
 				<form class="city" onsubmit={findCity}>
 					<input
@@ -474,9 +495,9 @@
 						bind:value={city}
 						aria-label="도시 이름"
 					/>
-					<button type="submit" class="chip mono" class:on={!!s.wx && s.wx !== 'here'}
-						>{hitBusy ? '찾는 중…' : '찾기'}</button
-					>
+					<button type="submit" class="chip mono" class:on={!!s.wx && s.wx !== 'here'}>
+						{hitBusy ? '찾는 중…' : '찾기'}
+					</button>
 				</form>
 				{#if hitErr}<p class="note mono"><span class="err">{hitErr}</span></p>{/if}
 				{#if hits?.length}
@@ -495,9 +516,9 @@
 				{#if s.wx}
 					<p class="note mono">
 						{#if wxErr}<span class="err">{wxErr}</span>
-							{#if s.wx === 'here'}<button type="button" class="chip retry" onclick={askHere}
-									>다시 묻기</button
-								>{/if}
+							{#if s.wx === 'here'}<button type="button" class="chip retry" onclick={askHere}>
+									다시 묻기
+								</button>{/if}
 						{:else if wx}{wxLine} — 30분마다 새로 받습니다
 						{:else if wxBusy}불러오는 중…{/if}
 					</p>
@@ -525,8 +546,10 @@
 							type="button"
 							class="chip"
 							class:on={s.night === n}
-							onclick={() => set({ night: n })}>{NIGHT_LABEL[n]}</button
+							onclick={() => set({ night: n })}
 						>
+							{NIGHT_LABEL[n]}
+						</button>
 					{/each}
 				</div>
 			</section>

@@ -52,18 +52,19 @@
 					aria-pressed={whats.includes(w)}
 					title="고른 것만 바뀐 사진 (여러 개 고르면 고른 것이 모두 바뀐 사진)"
 					onclick={() => toggle(w)}
-					>{label}
-					<span class="n">{data.overrides.filter((o) => only(o, [w])).length}</span></button
 				>
+					{label}
+					<span class="n">{data.overrides.filter((o) => only(o, [w])).length}</span>
+				</button>
 			{/each}
 			{#if sources.length > 1}
-				<label class="pick"
-					><span>라이브러리</span>
+				<label class="pick">
+					<span>라이브러리</span>
 					<select bind:value={source}>
 						<option value="">전체</option>
 						{#each sources as s (s)}<option value={s}>{s}</option>{/each}
-					</select></label
-				>
+					</select>
+				</label>
 			{/if}
 			<span class="dim count">{shown.length}장 · 찍은 날짜순</span>
 		</div>
@@ -71,19 +72,19 @@
 			<!-- 열 폭 고정: 표는 보이는 행 중 가장 긴 내용에 맞춰 열 폭을 정해서, 필터를 누를 때마다(버튼이 있는 행·없는 행이
 			     바뀌며) 열 간격이 달라졌다. 값 칸은 가장 긴 경우(예: '숨김 · 기본 공개 [기본값으로]')가 들어가는 폭으로 두고,
 			     남는 폭은 파일 칸이 갖는다 -->
-			<thead
-				><tr
-					><th class="w-thumb"></th><th>파일</th><th class="w-src">라이브러리</th><th class="w-vis"
-						>공개 · 기본값</th
-					><th class="w-tier">컷 · 자동</th><th class="w-rot">방향</th></tr
-				></thead
-			>
+			<thead>
+				<tr>
+					<th class="w-thumb"></th><th>파일</th><th class="w-src">라이브러리</th><th class="w-vis">
+						공개 · 기본값
+					</th><th class="w-tier">컷 · 자동</th><th class="w-rot">방향</th>
+				</tr>
+			</thead>
 			<tbody>
 				{#each shown as o (o.id)}
 					<tr>
-						<td class="thumb bare"
-							><a href={`/p/${o.id}?ctx=manual`}><img src={o.thumb} alt="" class="th" /></a></td
-						>
+						<td class="thumb bare">
+							<a href={`/p/${o.id}?ctx=manual`}><img src={o.thumb} alt="" class="th" /></a>
+						</td>
 						<td class="mono lead">{o.filename}<span class="dim day">{day(o.takenAt)}</span></td>
 						<td class="mono dim">{o.source}</td>
 						<td>
@@ -94,8 +95,10 @@
 									<form method="POST" action="?/reset" use:enhance>
 										<input type="hidden" name="photoId" value={o.id} /><button
 											class="btn quiet"
-											type="submit">기본값으로</button
+											type="submit"
 										>
+											기본값으로
+										</button>
 									</form>
 								{:else}<span class="mono dim">· 기본값</span>{/if}
 							</div>
@@ -108,8 +111,10 @@
 									<form method="POST" action="?/resetTier" use:enhance>
 										<input type="hidden" name="photoId" value={o.id} /><button
 											class="btn quiet"
-											type="submit">자동으로</button
+											type="submit"
 										>
+											자동으로
+										</button>
 									</form>
 								{:else}<span class="mono dim">· 자동</span>{/if}
 							</div>
@@ -117,14 +122,16 @@
 						<td>
 							<div class="cell">
 								{#if o.rotations.length}
-									<span class="mono"
-										>{o.rotations.map((r) => `${r.name} ${turn(r.turns)}`).join(' · ')}</span
-									>
+									<span class="mono">
+										{o.rotations.map((r) => `${r.name} ${turn(r.turns)}`).join(' · ')}
+									</span>
 									<form method="POST" action="?/resetRotation" use:enhance>
 										<input type="hidden" name="photoId" value={o.id} /><button
 											class="btn quiet"
-											type="submit">원래대로</button
+											type="submit"
 										>
+											원래대로
+										</button>
 									</form>
 								{:else}<span class="mono dim">원래대로</span>{/if}
 							</div>

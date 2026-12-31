@@ -52,14 +52,14 @@
 					</select>
 				</label>
 			{/if}
-			<label class="field"
-				><span>스캔 주기 (분)</span><input
+			<label class="field">
+				<span>스캔 주기 (분)</span><input
 					type="text"
 					name="pollIntervalMin"
 					inputmode="numeric"
 					value={s.pollIntervalMin}
-				/></label
-			>
+				/>
+			</label>
 		</div>
 		{#if role !== s.role}
 			<p class="notice">
@@ -72,36 +72,36 @@
 		<label class="field">
 			<span>게스트 공개</span>
 			<select name="visibility">
-				<option value="hidden" selected={s.defaultVisibility !== 'public'}
-					>비공개 — 관리자만 본다</option
-				>
-				<option value="public" selected={s.defaultVisibility === 'public'}
-					>공개 — 아카이브·랜딩·컬렉션에 보임</option
-				>
+				<option value="hidden" selected={s.defaultVisibility !== 'public'}>
+					비공개 — 관리자만 본다
+				</option>
+				<option value="public" selected={s.defaultVisibility === 'public'}>
+					공개 — 아카이브·랜딩·컬렉션에 보임
+				</option>
 			</select>
 		</label>
 		<p class="mono dim hint">
 			저장하면 이 폴더의 기존 사진에도 바로 적용되고, 새로 찾는 사진도 같은 설정을 따릅니다. 폴더
 			페이지(/library/{s.slug})는 관리자 전용 작업 화면이라 게스트 설정과 무관합니다.
 		</p>
-		<label class="check mono"
-			><input type="checkbox" name="includeManual" /> 사진 페이지에서 직접 바꾼 사진({data.stats
-				.manualCount}장)도 덮어쓰기</label
-		>
+		<label class="check mono">
+			<input type="checkbox" name="includeManual" /> 사진 페이지에서 직접 바꾼 사진({data.stats
+				.manualCount}장)도 덮어쓰기
+		</label>
 		<button class="btn primary" type="submit">저장</button>
 	</form>
 
 	<h2>일괄 작업</h2>
 	<div class="bulk">
 		<form method="POST" action="?/bulk">
-			<input type="hidden" name="visibility" value="hidden" /><button class="btn" type="submit"
-				>이 폴더 사진 전부 숨김</button
-			>
+			<input type="hidden" name="visibility" value="hidden" /><button class="btn" type="submit">
+				이 폴더 사진 전부 숨김
+			</button>
 		</form>
 		<form method="POST" action="?/bulk">
-			<input type="hidden" name="visibility" value="public" /><button class="btn" type="submit"
-				>전부 공개</button
-			>
+			<input type="hidden" name="visibility" value="public" /><button class="btn" type="submit">
+				전부 공개
+			</button>
 		</form>
 		<form method="POST" action="?/bulk">
 			<input type="hidden" name="visibility" value="hidden" /><input

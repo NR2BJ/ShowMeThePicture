@@ -44,28 +44,28 @@
 		<a class="card" href="/admin/sources">
 			<span class="k mono">라이브러리</span>
 			<span class="v">{data.sources.length}<small>폴더</small></span>
-			<span class="s mono dim"
-				>파일 {totals.files} · 처리 {totals.indexed}{#if totals.pending}
+			<span class="s mono dim">
+				파일 {totals.files} · 처리 {totals.indexed}{#if totals.pending}
 					· 대기 {totals.pending}{/if}{#if totals.failed}
 					· <b class="bad">실패 {totals.failed}</b>{/if}{#if totals.missing}
-					· 없어짐 {totals.missing}{/if}</span
-			>
+					· 없어짐 {totals.missing}{/if}
+			</span>
 		</a>
 		<a class="card" href="/admin/visibility">
 			<span class="k mono">사진</span>
 			<span class="v">{sm.photos.total}<small>장</small></span>
-			<span class="s mono dim"
-				>공개 {sm.photos.pub} · 숨김 {sm.photos.hidden}{#if sm.photos.manual}
+			<span class="s mono dim">
+				공개 {sm.photos.pub} · 숨김 {sm.photos.hidden}{#if sm.photos.manual}
 					· 수동 {sm.photos.manual}{/if}<br />A컷 {sm.photos.a} · B컷 {sm.photos.b} · 원본만 {sm
-					.photos.original}</span
-			>
+					.photos.original}
+			</span>
 		</a>
 		<a class="card" href="/admin/pairs" class:attn={sm.pairs.review > 0}>
 			<span class="k mono">페어링</span>
 			<span class="v">{sm.pairs.review}<small>검토 필요</small></span>
-			<span class="s mono dim"
-				>미확정 {sm.pairs.auto} · 확정 {sm.pairs.confirmed} · 원본 없음 {sm.pairs.unpaired}</span
-			>
+			<span class="s mono dim">
+				미확정 {sm.pairs.auto} · 확정 {sm.pairs.confirmed} · 원본 없음 {sm.pairs.unpaired}
+			</span>
 		</a>
 		<a
 			class="card"
@@ -79,9 +79,9 @@
 		<a class="card" href="/admin/gear">
 			<span class="k mono">장비</span>
 			<span class="v">{sm.gear.camera + sm.gear.lens + sm.gear.film}<small>개</small></span>
-			<span class="s mono dim"
-				>카메라 {sm.gear.camera} · 렌즈 {sm.gear.lens} · 필름 {sm.gear.film}</span
-			>
+			<span class="s mono dim">
+				카메라 {sm.gear.camera} · 렌즈 {sm.gear.lens} · 필름 {sm.gear.film}
+			</span>
 		</a>
 		<a class="card" href="/admin/settings" class:attn={sm.embed.done < sm.embed.total}>
 			<span class="k mono">검색</span>
@@ -91,10 +91,10 @@
 		<a class="card" href="/admin/stats">
 			<span class="k mono">방문</span>
 			<span class="v">{sm.visits.today}<small>TODAY</small></span>
-			<span class="s mono dim"
-				>TOTAL {sm.visits.total} · 어제 {sm.visits.yesterday}<br />오늘 사진 조회 {sm.visits
-					.viewsToday}</span
-			>
+			<span class="s mono dim">
+				TOTAL {sm.visits.total} · 어제 {sm.visits.yesterday}<br />오늘 사진 조회 {sm.visits
+					.viewsToday}
+			</span>
 		</a>
 		<a class="card" href="/admin/collections">
 			<span class="k mono">컬렉션</span>
@@ -125,15 +125,15 @@
 			<tbody>
 				{#each data.sources as s (s.id)}
 					<tr>
-						<td class="lead"
-							><a href={`/library/${s.slug}`}>{s.name}</a>
-							<div class="path">{s.rootPath}</div></td
-						>
-						<td class="mono"
-							>{s.role === 'edit' ? '보정' : '원본'}{s.medium
+						<td class="lead">
+							<a href={`/library/${s.slug}`}>{s.name}</a>
+							<div class="path">{s.rootPath}</div>
+						</td>
+						<td class="mono">
+							{s.role === 'edit' ? '보정' : '원본'}{s.medium
 								? ` · ${s.medium === 'film' ? '필름' : '디지털'}`
-								: ''}{s.tier ? ` · ${s.tier}컷` : ''}</td
-						>
+								: ''}{s.tier ? ` · ${s.tier}컷` : ''}
+						</td>
 						<td class="mono">{s.fileCount}</td>
 						<td class="mono">{s.indexedCount}</td>
 						<td class="mono">{s.pendingCount}</td>
@@ -186,11 +186,13 @@
 			<thead><tr><th>파일</th><th>라이브러리</th><th>사유</th></tr></thead>
 			<tbody>
 				{#each data.failures as f (f.id)}
-					<tr
-						><td class="mono wrap lead">{f.relPath}</td><td class="mono dim">{f.source}</td><td
-							class="mono wrap bad">{f.error}</td
-						></tr
-					>
+					<tr>
+						<td class="mono wrap lead">{f.relPath}</td><td class="mono dim">{f.source}</td><td
+							class="mono wrap bad"
+						>
+							{f.error}
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>
@@ -204,13 +206,13 @@
 		{data.cache.total} · 파일 {data.cache.files}
 		{#if data.cache.bySize.thumb}<span class="dim"> · thumb {data.cache.bySize.thumb}</span>{/if}
 		{#if data.cache.bySize.preview}<span class="dim">
-				· preview {data.cache.bySize.preview}</span
-			>{/if}
+				· preview {data.cache.bySize.preview}
+			</span>{/if}
 		{#if data.cache.bySize.full}<span class="dim"> · full {data.cache.bySize.full}</span>{/if}
 		{#if data.cache.free}<span class:bad={data.cache.lowDisk}>
 				· 디스크 여유 {data.cache.free}{#if data.cache.lowDisk}
-					(부족 — ML 모델 캐시·DB 도 같은 디스크){/if}</span
-			>{/if}
+					(부족 — ML 모델 캐시·DB 도 같은 디스크){/if}
+			</span>{/if}
 	</p>
 	<p class="mono dim">
 		{data.cache.dir} · thumb/preview 는 스캔 때 생성, full 은 사진을 열 때 생성됩니다. 10분마다 다시 잽니다.
@@ -224,11 +226,11 @@
 			<thead><tr><th>큐</th><th>상태</th><th>개수</th></tr></thead>
 			<tbody>
 				{#each data.queues as q (q.name + q.state)}
-					<tr
-						><td class="mono">{q.name}</td><td class="mono">{q.state}</td><td class="mono"
-							>{q.count}</td
-						></tr
-					>
+					<tr>
+						<td class="mono">{q.name}</td><td class="mono">{q.state}</td><td class="mono">
+							{q.count}
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>

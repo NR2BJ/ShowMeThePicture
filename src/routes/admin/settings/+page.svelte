@@ -41,58 +41,58 @@
 
 	<form method="POST" action="?/save" class="edit" use:enhance={track((v) => (saving = v))}>
 		<h2>사이트</h2>
-		<label class="field"
-			><span>사이트 제목 · 비우면 기본 제목(SITE_TITLE)</span><input
+		<label class="field">
+			<span>사이트 제목 · 비우면 기본 제목(SITE_TITLE)</span><input
 				type="text"
 				name="siteTitle"
 				value={data.site.title}
 				maxlength="80"
 				onchange={submit}
-			/></label
-		>
-		<label class="field"
-			><span>한 줄 소개 · 링크 미리보기와 검색엔진에 쓰임</span><input
+			/>
+		</label>
+		<label class="field">
+			<span>한 줄 소개 · 링크 미리보기와 검색엔진에 쓰임</span><input
 				type="text"
 				name="siteDescription"
 				value={data.site.description}
 				maxlength="200"
 				placeholder="예: 필름과 디지털로 찍은 사진들"
 				onchange={submit}
-			/></label
-		>
-		<label class="field"
-			><span
-				>소개 글 · /about · 마크다운(# 제목, **굵게**, [링크](주소), - 목록) · 비우면 메뉴에서 숨김</span
-			><textarea name="aboutMd" rows="10" onchange={submit}>{data.site.aboutMd}</textarea></label
-		>
+			/>
+		</label>
+		<label class="field">
+			<span>
+				소개 글 · /about · 마크다운(# 제목, **굵게**, [링크](주소), - 목록) · 비우면 메뉴에서 숨김
+			</span><textarea name="aboutMd" rows="10" onchange={submit}>{data.site.aboutMd}</textarea>
+		</label>
 
 		<h2>랜딩</h2>
 		<div class="field">
 			<span>필름 스트립에 보일 컷</span>
-			<label class="radio mono"
-				><input
+			<label class="radio mono">
+				<input
 					type="radio"
 					name="landingTiers"
 					value="A"
 					checked={data.landingTiers !== 'AB'}
 					onchange={submit}
-				/> A컷만</label
-			>
-			<label class="radio mono"
-				><input
+				/> A컷만
+			</label>
+			<label class="radio mono">
+				<input
 					type="radio"
 					name="landingTiers"
 					value="AB"
 					checked={data.landingTiers === 'AB'}
 					onchange={submit}
-				/> A컷 + B컷</label
-			>
+				/> A컷 + B컷
+			</label>
 		</div>
 		<div class="field">
-			<span
-				>필름 프레임 크기 <output class="mono" for="stripVh">{stripVh}</output>%
-				<span class="dim">(화면 높이 기준)</span></span
-			>
+			<span>
+				필름 프레임 크기 <output class="mono" for="stripVh">{stripVh}</output>%
+				<span class="dim">(화면 높이 기준)</span>
+			</span>
 			<input
 				id="stripVh"
 				type="range"
@@ -136,22 +136,22 @@
 			</select>
 		</label>
 		{#if needsLanguage(searchModel)}
-			<label class="field"
-				><span>질의 기본 언어 (NLLB · ko, en, ja, zh-CN — 글자로 알 수 있으면 자동)</span><input
+			<label class="field">
+				<span>질의 기본 언어 (NLLB · ko, en, ja, zh-CN — 글자로 알 수 있으면 자동)</span><input
 					type="text"
 					name="searchLanguage"
 					value={data.searchLanguage}
 					onchange={submit}
-				/></label
-			>
+				/>
+			</label>
 		{:else}
 			<input type="hidden" name="searchLanguage" value={data.searchLanguage} />
 		{/if}
-		<label class="field"
-			><span
-				>맞는 사진 없음 기준 유사도 — 이 모델 · 검색 결과 밑 관리자용 '유사도 최고'를 보고 정함 ·
-				비우면 끔</span
-			><input
+		<label class="field">
+			<span>
+				맞는 사진 없음 기준 유사도 — 이 모델 · 검색 결과 밑 관리자용 '유사도 최고'를 보고 정함 ·
+				비우면 끔
+			</span><input
 				type="number"
 				name="searchFloor"
 				step="0.005"
@@ -159,12 +159,13 @@
 				max="1"
 				value={data.searchFloor ?? ''}
 				onchange={submit}
-			/></label
-		>
+			/>
+		</label>
 		<input type="hidden" name="floorModel" value={data.searchModel} />
-		<label class="field"
-			><span>거의 같은 컷 묶기 기준 — 사진끼리 코사인 유사도 · 낮출수록 더 묶임 · 0이면 끔</span
-			><input
+		<label class="field">
+			<span>
+				거의 같은 컷 묶기 기준 — 사진끼리 코사인 유사도 · 낮출수록 더 묶임 · 0이면 끔
+			</span><input
 				type="number"
 				name="searchDup"
 				step="0.01"
@@ -172,11 +173,12 @@
 				max="1"
 				value={data.searchDup}
 				onchange={submit}
-			/></label
-		>
-		<label class="field"
-			><span>검색 결과 다양하게 — 같은 장면이 이어지면 뒤로 미는 정도 · 0~2 · 0이면 점수순</span
-			><input
+			/>
+		</label>
+		<label class="field">
+			<span>
+				검색 결과 다양하게 — 같은 장면이 이어지면 뒤로 미는 정도 · 0~2 · 0이면 점수순
+			</span><input
 				type="number"
 				name="searchDiversity"
 				step="0.1"
@@ -184,18 +186,18 @@
 				max="2"
 				value={data.searchDiversity}
 				onchange={submit}
-			/></label
-		>
-		<label class="check mono"
-			><input type="checkbox" name="searchHub" checked={data.searchHub} onchange={submit} /> 허브 보정
-			— 내용 없는 사진(회색 벽·흐린 컷)이 검색마다 올라올 때만 · 작은 모델용</label
-		>
+			/>
+		</label>
+		<label class="check mono">
+			<input type="checkbox" name="searchHub" checked={data.searchHub} onchange={submit} /> 허브 보정
+			— 내용 없는 사진(회색 벽·흐린 컷)이 검색마다 올라올 때만 · 작은 모델용
+		</label>
 
 		<h2>사진 페이지</h2>
-		<label class="check mono"
-			><input type="checkbox" name="showGps" checked={data.showGps} onchange={submit} /> 게스트에게도
-			GPS 좌표 보이기</label
-		>
+		<label class="check mono">
+			<input type="checkbox" name="showGps" checked={data.showGps} onchange={submit} /> 게스트에게도 GPS
+			좌표 보이기
+		</label>
 	</form>
 
 	<h2>받아 둔 모델</h2>
@@ -212,19 +214,19 @@
 			<tbody>
 				{#each data.modelCaches as m (m.name)}
 					<tr>
-						<td class="mono wrap lead"
-							>{m.name}{#if m.name === data.searchModel}
-								<span class="dim"> · 사용 중</span>{/if}</td
-						>
+						<td class="mono wrap lead">
+							{m.name}{#if m.name === data.searchModel}
+								<span class="dim"> · 사용 중</span>{/if}
+						</td>
 						<td class="mono">{m.size}</td>
 						<td class="mono dim">{m.textual ? '글' : '-'} / {m.visual ? '사진' : '-'}</td>
 						<td class="actions">
 							{#if m.name === data.searchModel}
 								<span class="mono dim">사용 중</span>
 							{:else if !m.deletable}
-								<span class="mono dim" title="ml 이 root 로 받은 파일 — app 재시작 뒤 지울 수 있음"
-									>권한 없음 · app 재시작 후</span
-								>
+								<span class="mono dim" title="ml 이 root 로 받은 파일 — app 재시작 뒤 지울 수 있음">
+									권한 없음 · app 재시작 후
+								</span>
 							{:else}
 								<form
 									method="POST"
@@ -251,9 +253,9 @@
 	<h2>임베딩</h2>
 	<div class="acts">
 		<form method="POST" action="?/testModel" use:enhance={track((v) => (testing = v))}>
-			<button class="btn quiet" type="submit" disabled={data.noDb || testing}
-				>{testing ? '시험 중…' : '모델 시험 (글 1줄 + 사진 1장)'}</button
-			>
+			<button class="btn quiet" type="submit" disabled={data.noDb || testing}>
+				{testing ? '시험 중…' : '모델 시험 (글 1줄 + 사진 1장)'}
+			</button>
 		</form>
 		<form
 			method="POST"
@@ -263,9 +265,9 @@
 				if (!confirm('현재 모델로 임베딩이 없는 사진을 전부 큐에 넣을까요?')) e.preventDefault();
 			}}
 		>
-			<button class="btn quiet" type="submit" disabled={data.noDb || working}
-				>빠진 임베딩 채우기</button
-			>
+			<button class="btn quiet" type="submit" disabled={data.noDb || working}>
+				빠진 임베딩 채우기
+			</button>
 		</form>
 		<form
 			method="POST"
@@ -280,9 +282,9 @@
 					e.preventDefault();
 			}}
 		>
-			<button class="btn danger" type="submit" disabled={data.noDb || working}
-				>임베딩 전부 지우기</button
-			>
+			<button class="btn danger" type="submit" disabled={data.noDb || working}>
+				임베딩 전부 지우기
+			</button>
 		</form>
 	</div>
 	{#if testing}

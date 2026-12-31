@@ -25,9 +25,9 @@
 
 	{#if form?.error}<p class="notice error">{form.error}</p>{/if}
 	{#if form?.created}<p class="notice">
-			등록했습니다. 스캔이 큐에 들어갔습니다 → <a href={`/library/${form.created}`}
-				>라이브러리 보기</a
-			>
+			등록했습니다. 스캔이 큐에 들어갔습니다 → <a href={`/library/${form.created}`}>
+				라이브러리 보기
+			</a>
 		</p>{/if}
 	{#if form?.scanned}<p class="notice">스캔을 큐에 넣었습니다.</p>{/if}
 	{#if form?.deleted}<p class="notice">삭제했습니다. 디스크의 파일은 그대로입니다.</p>{/if}
@@ -55,11 +55,11 @@
 							<a href={`/library/${s.slug}`}>{s.name}</a>
 							<div class="path">{s.rootPath}</div>
 						</td>
-						<td class="mono"
-							>{roleLabel(s.role)}{s.medium
+						<td class="mono">
+							{roleLabel(s.role)}{s.medium
 								? ` · ${s.medium === 'film' ? '필름' : '디지털'}`
-								: ''}{s.tier ? ` · ${s.tier}컷` : ''}</td
-						>
+								: ''}{s.tier ? ` · ${s.tier}컷` : ''}
+						</td>
 						<td class="mono">{s.fileCount} / {s.indexedCount} / {s.missingCount}</td>
 						<td class="mono">{s.defaultVisibility === 'public' ? '공개' : '비공개'}</td>
 						<td class="mono">
@@ -88,14 +88,14 @@
 			<input type="hidden" name="relPath" value={relPath} />
 			<span class="mono dim">선택: /photos/{relPath || '(루트)'}</span>
 		</div>
-		<label class="field"
-			><span>이름</span><input
+		<label class="field">
+			<span>이름</span><input
 				type="text"
 				name="name"
 				bind:value={name}
 				oninput={() => (nameTouched = true)}
-			/></label
-		>
+			/>
+		</label>
 		<div class="cols">
 			<label class="field">
 				<span>역할</span>
@@ -126,9 +126,9 @@
 				{#key recommended}
 					<select name="visibility">
 						<option value="hidden" selected={recommended === 'hidden'}>비공개 — 관리자만</option>
-						<option value="public" selected={recommended === 'public'}
-							>공개 — 아카이브·랜딩·컬렉션</option
-						>
+						<option value="public" selected={recommended === 'public'}>
+							공개 — 아카이브·랜딩·컬렉션
+						</option>
 					</select>
 				{/key}
 			</label>

@@ -331,8 +331,10 @@
 				class="arrow prev"
 				href={`/p/${data.nav.prev}${q}`}
 				data-sveltekit-replacestate
-				aria-label="이전 사진">←</a
-			>{/if}
+				aria-label="이전 사진"
+			>
+				←
+			</a>{/if}
 		<div
 			class="stage"
 			class:dragging
@@ -360,8 +362,10 @@
 				class="arrow next"
 				href={`/p/${data.nav.next}${q}`}
 				data-sveltekit-replacestate
-				aria-label="다음 사진">→</a
-			>{/if}
+				aria-label="다음 사진"
+			>
+				→
+			</a>{/if}
 	</figure>
 
 	<!-- 사진 바로 밑에 모은다: 날짜·장비 한 줄, 그 밑에 보기 도구(누구나) | 관리 도구(관리자).
@@ -371,8 +375,10 @@
 		<p class="line mono">
 			{#each [...dateParts.map( (t) => ({ t, dim: false }) ), ...metaParts.map( (t) => ({ t, dim: true }) )] as p, i (i)}<span
 					class="part"
-					class:dim={p.dim}>{p.t}</span
-				>{' '}{/each}
+					class:dim={p.dim}
+				>
+					{p.t}
+				</span>{' '}{/each}
 		</p>
 		<div class="toolbar">
 			<div class="tools" role="toolbar" aria-label="보기">
@@ -386,10 +392,9 @@
 								aria-pressed={current?.id === v.id}
 								title={canToggle ? '\\ 키: 원본 ↔ 보정' : undefined}
 								onclick={() => (currentId = v.id)}
-								>{v.role === 'edit'
-									? (v.label ?? '기본')
-									: (v.label ?? v.ext.toUpperCase())}</button
 							>
+								{v.role === 'edit' ? (v.label ?? '기본') : (v.label ?? v.ext.toUpperCase())}
+							</button>
 						{/each}
 					</span>
 				{/if}
@@ -412,10 +417,9 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"
-							><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path
-								d="M3 3v5h5"
-							/></svg
 						>
+							<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+						</svg>
 					</button>
 					<button
 						type="button"
@@ -435,10 +439,9 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"
-							><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path
-								d="M21 3v5h-5"
-							/></svg
 						>
+							<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" />
+						</svg>
 					</button>
 				</span>
 				<button
@@ -447,8 +450,10 @@
 					class:on={info}
 					aria-expanded={info}
 					onclick={() => (info = !info)}
-					title="i 키">{info ? '닫기' : '정보'}</button
+					title="i 키"
 				>
+					{info ? '닫기' : '정보'}
+				</button>
 			</div>
 
 			{#if data.admin}
@@ -461,9 +466,9 @@
 							value={data.photo.visibility === 'public' ? 'hidden' : 'public'}
 						/>
 						<!-- 폭 고정: 숨기기 ↔ 공개하기 를 눌러도 옆 버튼이 밀리지 않게 -->
-						<button type="submit" class="tb same-width"
-							>{data.photo.visibility === 'public' ? '숨기기' : '공개하기'}</button
-						>
+						<button type="submit" class="tb same-width">
+							{data.photo.visibility === 'public' ? '숨기기' : '공개하기'}
+						</button>
 					</form>
 					<!-- 컷 직접 정하기: 원본 폴더의 필름 스캔·카메라 JPG 도 A/B 로 올릴 수 있다 -->
 					<form
@@ -484,8 +489,9 @@
 								title={t
 									? `${label}으로 (숨김이면 공개로 바뀜)`
 									: '컷 표시를 뺍니다 (A/B 로 공개됐던 사진은 폴더 기본값으로 — 컷 없이 공개하려면 공개하기)'}
-								>{label}</button
 							>
+								{label}
+							</button>
 						{/each}
 					</form>
 					<!-- 되돌리기(공개 기본값·컷 자동)는 관리자 '직접 바꾼 사진' 페이지에서 — 여기서 버튼이 생겼다 사라지면 다른 버튼 위치가 바뀐다 -->
@@ -493,8 +499,10 @@
 							class="tb"
 							href={`/media/${current.id}/original/${encodeURIComponent(current.filename)}`}
 							target="_blank"
-							rel="noopener">원본 파일</a
-						>{/if}
+							rel="noopener"
+						>
+							원본 파일
+						</a>{/if}
 					{#if data.manualCollections.length}
 						<form
 							use:enhance={collect}
@@ -503,9 +511,9 @@
 							class="seg collect"
 						>
 							<select name="collectionId" class="tb" aria-label="컬렉션">
-								{#each data.manualCollections as mc (mc.id)}<option value={mc.id}
-										>{mc.title}{mc.has ? ' ✓' : ''}</option
-									>{/each}
+								{#each data.manualCollections as mc (mc.id)}<option value={mc.id}>
+										{mc.title}{mc.has ? ' ✓' : ''}
+									</option>{/each}
 							</select>
 							<button type="submit" class="tb">컬렉션에 추가</button>
 						</form>
@@ -527,41 +535,41 @@
 			{#if data.admin}
 				<form use:enhance={keep} method="POST" action={`?/meta${act}`} class="meta-edit">
 					<h3>장비 수정 (이 사진만)</h3>
-					<label
-						><span>카메라</span>
+					<label>
+						<span>카메라</span>
 						<select name="camera" bind:value={ovCamera}>
 							<option value="">(자동)</option>
 							{#each ovCameraOptions as o (o)}<option value={o}>{o}</option>{/each}
-						</select></label
-					>
+						</select>
+					</label>
 					{#if ovLocked}
 						<input type="hidden" name="lens" value={ovLocked} />
 						<div class="ro">
 							<span>렌즈</span><span class="mono dim">{ovLocked}</span>
 						</div>
 					{:else}
-						<label
-							><span>렌즈</span><GearSelect
+						<label>
+							<span>렌즈</span><GearSelect
 								name="lens"
 								value={data.photo.metaOverride?.lens ?? ''}
 								options={data.gear.lens}
 								placeholder="(자동)"
-							/></label
-						>
+							/>
+						</label>
 					{/if}
-					<label
-						><span>필름</span><GearSelect
+					<label>
+						<span>필름</span><GearSelect
 							name="filmStock"
 							value={data.photo.metaOverride?.filmStock ?? ''}
 							options={data.gear.film}
 							placeholder="(자동)"
-						/></label
-					>
+						/>
+					</label>
 					<div class="row">
 						<button type="submit" class="tb">저장</button>
-						{#if data.photo.metaOverride}<button type="submit" name="clear" value="on" class="tb"
-								>자동으로</button
-							>{/if}
+						{#if data.photo.metaOverride}<button type="submit" name="clear" value="on" class="tb">
+								자동으로
+							</button>{/if}
 						<a href="/admin/gear" class="dim">장비 등록</a>
 					</div>
 				</form>

@@ -7,8 +7,9 @@
 
 <div class="mg">
 	<div class="t">
-		{p.hh}<span class="colon">:</span>{p.mm}{#if o.secs}<span class="s">{p.ss}</span
-			>{/if}{#if o.h12}<span class="ap">{p.ampm}</span>{/if}
+		{p.hh}<span class="colon">:</span>{p.mm}{#if o.secs}<span class="s">
+				{p.ss}
+			</span>{/if}{#if o.h12}<span class="ap">{p.ampm}</span>{/if}
 	</div>
 	{#if o.date}
 		<div class="d"><em>{dateEn(now)}</em> <span class="y">{now.getFullYear()}</span></div>

@@ -59,12 +59,12 @@
 
 	<div class="bar">
 		<nav class="tabs mono" aria-label="폴더 상태">
-			<a href="?tab=confirmed" class:on={data.tab === 'confirmed'}
-				>확정 <span class="n">{confirmed.length}</span></a
-			>
-			<a href="?tab=pending" class:on={data.tab === 'pending'}
-				>미확정 <span class="n">{pending.length}</span></a
-			>
+			<a href="?tab=confirmed" class:on={data.tab === 'confirmed'}>
+				확정 <span class="n">{confirmed.length}</span>
+			</a>
+			<a href="?tab=pending" class:on={data.tab === 'pending'}>
+				미확정 <span class="n">{pending.length}</span>
+			</a>
 		</nav>
 	</div>
 
@@ -123,11 +123,11 @@
 						<td class="mono gear">{f.camera ?? '-'}</td>
 						<td class="mono gear">{f.lens ?? '-'}</td>
 						<td class="mono gear">{f.filmStock ?? '-'}</td>
-						<td class="mono dim"
-							>{#if gone(f)}<span class="tag">폴더 없음</span>{:else}{f.fileCount}{/if}</td
-						>
-						<td class="actions"
-							>{#if gone(f)}<form
+						<td class="mono dim">
+							{#if gone(f)}<span class="tag">폴더 없음</span>{:else}{f.fileCount}{/if}
+						</td>
+						<td class="actions">
+							{#if gone(f)}<form
 									method="POST"
 									action={`?/remove&tab=${data.tab}`}
 									use:enhance={confirmRemove(f)}
@@ -138,9 +138,11 @@
 								</form>{:else}<button
 									class="btn quiet"
 									type="button"
-									onclick={() => (open[f.id] = !open[f.id])}>{open[f.id] ? '접기' : '수정'}</button
-								>{/if}</td
-						>
+									onclick={() => (open[f.id] = !open[f.id])}
+								>
+									{open[f.id] ? '접기' : '수정'}
+								</button>{/if}
+						</td>
 					</tr>
 					{#if open[f.id]}
 						<tr class="editrow">

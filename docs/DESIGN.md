@@ -183,7 +183,7 @@ Photo
 | 해시           | hash-wasm(BLAKE3), pHash 직접(32×32 DCT), thumbhash  |                                                                                                                                                                              |
 | ML             | immich-machine-learning(openvino)                    | §3.6. v2에 자체 Python 서비스 추가 가능                                                                                                                                      |
 | 프록시         | 외부 reverse proxy (LXC Caddy)                       | 이미 있는 것을 쓴다. 스택 안에는 두지 않는다                                                                                                                                 |
-| 런타임         | Node 22 LTS, pnpm                                    | Bun은 sharp/exiftool 호환이 아직 확인 대상이라 나중에                                                                                                                        |
+| 런타임         | Node 26 LTS, pnpm                                    | Bun은 sharp/exiftool 호환이 아직 확인 대상이라 나중에                                                                                                                        |
 
 솔직한 단점
 

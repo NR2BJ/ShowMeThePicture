@@ -101,7 +101,7 @@ pnpm worker                                     # 다른 터미널에서. 스캔
 ## 지원하는 파일 형식
 
 - JPEG · PNG · TIFF(16bit 스캔 포함) · WebP · AVIF 는 sharp(내장 libvips)로 바로 읽는다.
-- HEIC/HEIF(아이폰, HEVC) · JPEG XL 은 sharp 내장 libvips 에 디코더가 없어, 이미지에 넣은 `heif-convert`(libheif-examples)·`djxl`(libjxl-tools)로 PNG 를 만들어 쓴다 — ICC 가 같이 넘어가 P3·AdobeRGB 로 내보낸 사진도 색이 맞는다. 로컬 개발은 `brew install libheif jpeg-xl`.
+- HEIC/HEIF(아이폰, HEVC) · JPEG XL 은 sharp 내장 libvips 에 디코더가 없어, 이미지에 넣은 `heif-dec`(libheif-examples)·`djxl`(libjxl-tools)로 PNG 를 만들어 쓴다 — ICC 가 같이 넘어가 P3·AdobeRGB 로 내보낸 사진도 색이 맞는다. 로컬 개발은 `brew install libheif jpeg-xl`.
 - RAW 는 현상하지 않고 카메라가 넣어 둔 내장 JPEG 를 exiftool 로 꺼낸다(바디에서 본 색 그대로, 회사와 무관). SRW NEF NRW ARW SR2 SRF CR2 CR3 CRW RAF DNG ORF RW2 RWL RAW PEF X3F MRW 3FR FFF IIQ KDC DCR ERF MEF MOS GPR. 내장 프리뷰가 작은 기종(옛 CRW, 변환기로 만든 일부 DNG)은 큰 화면에서 흐리고, 프리뷰가 없으면 처리 실패로 뜬다.
 - 디스크에서 사라진 파일은 30일 동안 기록을 남긴다 — 다른 폴더로 옮긴 파일을 알아보고(공개·컷·컬렉션 유지) 잠깐 빠진 디스크가 돌아와도 되살리려고. 일부러 지운 거면 대시보드 라이브러리 표 아래 '지금 정리'로 바로 비운다.
 

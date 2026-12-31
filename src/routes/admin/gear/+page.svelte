@@ -128,28 +128,28 @@
 	>
 		<input type="hidden" name="id" value={g.id} />
 		<div class="cols">
-			<label class="field"
-				><span>이름 (표시용)</span><input type="text" name="name" value={g.name} required /></label
-			>
+			<label class="field">
+				<span>이름 (표시용)</span><input type="text" name="name" value={g.name} required />
+			</label>
 			{#if g.kind === 'camera'}
-				<label class="field"
-					><span>고정 렌즈 (있으면)</span><input
+				<label class="field">
+					<span>고정 렌즈 (있으면)</span><input
 						type="text"
 						name="fixedLens"
 						value={g.fixedLens ?? ''}
-					/></label
-				>
+					/>
+				</label>
 			{/if}
-			<label class="field"
-				><span>포맷</span><FormatSelect
+			<label class="field">
+				<span>포맷</span><FormatSelect
 					name="format"
 					value={g.format}
 					kind={g.kind === 'film' ? 'film' : 'any'}
-				/></label
-			>
-			<label class="field wide"
-				><span>메모</span><input type="text" name="notes" value={g.notes ?? ''} /></label
-			>
+				/>
+			</label>
+			<label class="field wide">
+				<span>메모</span><input type="text" name="notes" value={g.notes ?? ''} />
+			</label>
 		</div>
 		<div class="acts">
 			<button class="btn" type="submit">저장</button>
@@ -200,24 +200,26 @@
 						class:dragging={dragId === g.id}
 					>
 						<td class="mono dim kind">{isFirst(i) ? label(g.kind) : ''}</td>
-						<td class="handle bare"
-							><button
+						<td class="handle bare">
+							<button
 								type="button"
 								class="grip"
 								title="끌어서 순서 바꾸기 (같은 종류 안에서)"
 								aria-label={`${g.name} 순서 바꾸기`}
-								onpointerdown={(e) => grab(e, g)}>≡</button
-							></td
-						>
+								onpointerdown={(e) => grab(e, g)}
+							>
+								≡
+							</button>
+						</td>
 						<td class="wrap lead">{g.name}</td>
 						<td class="mono wrap">{g.kind === 'camera' ? (g.fixedLens ?? '-') : ''}</td>
 						<td class="mono">{g.format ?? '-'}</td>
 						<td class="dim wrap">{g.notes ?? ''}</td>
 						<td class="actions">
 							<div class="acts">
-								<button class="btn quiet" type="button" onclick={() => (open[g.id] = !open[g.id])}
-									>{open[g.id] ? '접기' : '수정'}</button
-								>
+								<button class="btn quiet" type="button" onclick={() => (open[g.id] = !open[g.id])}>
+									{open[g.id] ? '접기' : '수정'}
+								</button>
 								<form
 									method="POST"
 									action="?/delete"
@@ -232,8 +234,10 @@
 								>
 									<input type="hidden" name="id" value={g.id} /><button
 										class="btn danger"
-										type="submit">삭제</button
+										type="submit"
 									>
+										삭제
+									</button>
 								</form>
 							</div>
 						</td>
@@ -249,14 +253,14 @@
 	<h2>추가</h2>
 	<form method="POST" action="?/add" class="add" use:enhance>
 		<div class="cols">
-			<label class="field"
-				><span>종류</span>
+			<label class="field">
+				<span>종류</span>
 				<select name="kind" bind:value={kind}>
 					{#each kinds as [k, kl] (k)}<option value={k}>{kl}</option>{/each}
 				</select>
 			</label>
-			<label class="field"
-				><span>이름 (표시용)</span><input
+			<label class="field">
+				<span>이름 (표시용)</span><input
 					type="text"
 					name="name"
 					required
@@ -265,19 +269,19 @@
 						: kind === 'lens'
 							? '예: Nikkor 50mm'
 							: '예: Rollei 35S'}
-				/></label
-			>
+				/>
+			</label>
 			{#if kind === 'camera'}
-				<label class="field"
-					><span>고정 렌즈 (있으면)</span><input
+				<label class="field">
+					<span>고정 렌즈 (있으면)</span><input
 						type="text"
 						name="fixedLens"
 						placeholder="예: Sonnar 40mm"
-					/></label
-				>
+					/>
+				</label>
 			{/if}
-			<label class="field"
-				><span>포맷</span>
+			<label class="field">
+				<span>포맷</span>
 				{#key kind}
 					<FormatSelect name="format" kind={kind === 'film' ? 'film' : 'any'} />
 				{/key}

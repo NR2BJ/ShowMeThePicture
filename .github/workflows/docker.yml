@@ -29,15 +29,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/nr2bj/showmethepicture
           tags: |
@@ -45,7 +45,7 @@ jobs:
             type=sha,prefix=sha-
             type=semver,pattern={{version}}
       # 1) 빌드해서 러너의 docker 에 올린다 (push 전 스모크 테스트용)
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/app.Dockerfile
@@ -65,8 +65,33 @@ jobs:
           docker run --rm -e PUID=1000 smtp:smoke node -e "const s=require('sharp'); s({create:{width:8,height:8,channels:3,background:'#123'}}).webp().toBuffer().then(b=>{if(b.length<10)throw 1;console.log('sharp ok',b.length)})"
           docker run --rm -e PUID=1000 smtp:smoke node -e "const {exiftool}=require('exiftool-vendored'); exiftool.version().then(v=>{console.log('exiftool',v); return exiftool.end()})"
           docker run --rm -e PUID=1000 smtp:smoke node -e "require('pg-boss'); require('postgres'); console.log('deps ok')"
+      # 2-1) HEIC(HEVC)·JPEG XL 디코더가 실제로 풀리는지 — 시험용 파일은 인코더를 얹은 임시 컨테이너에서 만든다
+      - name: Smoke test HEIC and JXL decoding
+        run: |
+          set -eux
+          docker run --rm --entrypoint sh -v /tmp/smoke-img:/img smtp:smoke -c '
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends libheif-plugin-x265 >/dev/null
+            node -e "require(\"sharp\")({create:{width:64,height:48,channels:3,background:\"#369\"}}).png().toFile(\"/img/a.png\")"
+            heif-enc /img/a.png -o /img/a.heic && cjxl /img/a.png /img/a.jxl && chmod -R a+rwX /img'
+          docker run --rm -e PUID=1000 -v /tmp/smoke-img:/img smtp:smoke sh -c '
+            heif-dec /img/a.heic /img/heic.png && djxl /img/a.jxl /img/jxl.png
+            node -e "const s=require(\"sharp\"); Promise.all([\"heic\",\"jxl\"].map(async n=>{const m=await s(\"/img/\"+n+\".png\").metadata(); if(m.width!==64||m.height!==48) throw n; console.log(n,\"ok\")})).catch(e=>{console.error(e);process.exit(1)})"'
+      # 2-2) compose 와 같은 명령으로 Postgres 에 붙여 띄워 본다: 마이그레이션 → app 응답 → worker 준비
+      - name: Smoke test app and worker with Postgres
+        run: |
+          set -eu
+          docker network create smoke
+          docker run -d --name db --network smoke -e POSTGRES_USER=smtp -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=smtp pgvector/pgvector:pg17-trixie
+          timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1 -U smtp -d smtp; do sleep 1; done'
+          E='--network smoke -e DATABASE_URL=postgres://smtp:smoke@db:5432/smtp -e PUID=1000 -e PGID=1000 --tmpfs /photos --tmpfs /cache'
+          trap 'for c in app worker db; do echo "== $c"; docker logs --tail 40 $c 2>&1 || true; done' EXIT
+          docker run -d --name app $E -p 3000:3000 smtp:smoke sh -c 'node --import tsx src/lib/server/db/migrate.ts && node build'
+          timeout 60 sh -c 'until curl -fsS -o /dev/null http://127.0.0.1:3000/archive; do sleep 1; done'
+          docker run -d --name worker $E smtp:smoke node --import tsx src/worker/index.ts
+          timeout 60 sh -c 'until docker logs worker 2>&1 | grep -q "ready ·"; do sleep 1; done'
+          curl -fsS http://127.0.0.1:3000/ | grep -q 'Show Me The Picture'
       # 3) 같은 캐시로 다시 빌드해 GHCR 로 푸시 (레이어가 전부 캐시라 빠르다)
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/app.Dockerfile

@@ -22,12 +22,12 @@
 						class:dim={active >= 0 && active !== i}
 					>
 						<span class="title">{c.title}</span>
-						<span class="meta mono"
-							>{years(c.yearFrom, c.yearTo)}{c.yearFrom || c.yearTo
+						<span class="meta mono">
+							{years(c.yearFrom, c.yearTo)}{c.yearFrom || c.yearTo
 								? ' · '
 								: ''}{c.count}장{#if c.visibility === 'hidden'}
-								· 숨김{/if}</span
-						>
+								· 숨김{/if}
+						</span>
 					</a>
 				</li>
 			{/each}

@@ -12,34 +12,34 @@
 	</p>
 	{#if form?.error}<p class="notice error">{form.error}</p>{/if}
 	<form method="POST">
-		<label class="field"
-			><span>아이디</span><input
+		<label class="field">
+			<span>아이디</span><input
 				type="text"
 				name="username"
 				autocomplete="username"
 				value={form?.username ?? ''}
 				required
-			/></label
-		>
-		<label class="field"
-			><span>비밀번호 (8자 이상)</span><input
+			/>
+		</label>
+		<label class="field">
+			<span>비밀번호 (8자 이상)</span><input
 				type="password"
 				name="password"
 				autocomplete="new-password"
 				required
-			/></label
-		>
-		<label class="field"
-			><span>비밀번호 확인</span><input
+			/>
+		</label>
+		<label class="field">
+			<span>비밀번호 확인</span><input
 				type="password"
 				name="confirm"
 				autocomplete="new-password"
 				required
-			/></label
-		>
-		<label class="field"
-			><span>설정 토큰</span><input type="text" name="token" autocomplete="off" required /></label
-		>
+			/>
+		</label>
+		<label class="field">
+			<span>설정 토큰</span><input type="text" name="token" autocomplete="off" required />
+		</label>
 		<button class="btn primary" type="submit">만들기</button>
 	</form>
 </section>

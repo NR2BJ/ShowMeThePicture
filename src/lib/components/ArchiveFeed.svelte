@@ -325,9 +325,11 @@
 		<p class="mono dim">DATABASE_URL 이 없습니다.</p>
 	{:else if groups.length === 0}
 		<p class="mono dim">
-			{#if data.from}이 달 이전에는 사진이 없습니다. <a href={homeHref}>최신부터 보기</a
-				>{:else if qs}조건에 맞는 사진이 없습니다. <a href={basePath}>필터 지우기</a
-				>{:else}{emptyNote}{/if}
+			{#if data.from}이 달 이전에는 사진이 없습니다. <a href={homeHref}>
+					최신부터 보기
+				</a>{:else if qs}조건에 맞는 사진이 없습니다. <a href={basePath}>
+					필터 지우기
+				</a>{:else}{emptyNote}{/if}
 		</p>
 	{/if}
 	<div class="list" bind:this={listEl}>

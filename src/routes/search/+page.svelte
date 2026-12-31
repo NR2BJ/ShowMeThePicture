@@ -89,8 +89,10 @@
 			<!-- 누를 때 검색창이 포커스를 잃지 않게(mousedown 기본 동작 막기) — 폰 키보드가 먼저 내려가며 화면이 움직여 탭이 빗나갔다 -->
 			{#each EXAMPLES as ex (ex)}<a
 					href={`/search?q=${encodeURIComponent(ex)}`}
-					onmousedown={(e) => e.preventDefault()}>{ex}</a
-				>{/each}
+					onmousedown={(e) => e.preventDefault()}
+				>
+					{ex}
+				</a>{/each}
 		</p>
 	{:else if data.error}
 		<p class="notice error">{data.error}</p>
@@ -108,8 +110,8 @@
 				<span class="dim">
 					· 유사도 최고 {split.top.toFixed(3)} / 평균 {data.mean.toFixed(3)} / 기준 {(
 						data.floor ?? 0
-					).toFixed(3)} · z {z.toFixed(1)}</span
-				>
+					).toFixed(3)} · z {z.toFixed(1)}
+				</span>
 			{/if}
 		</p>
 	{:else}
@@ -131,10 +133,10 @@
 					{/if}
 				{/if}
 				{#if data.collapsed > 0}
-					<span
-						>{split.weak.length > 0 ? '· ' : ''}비슷한 컷 {data.collapsed}장은 대표 한 장에 +숫자로
-						묶었습니다</span
-					>
+					<span>
+						{split.weak.length > 0 ? '· ' : ''}비슷한 컷 {data.collapsed}장은 대표 한 장에 +숫자로
+						묶었습니다
+					</span>
 				{/if}
 				{#if data.admin}
 					<span class="dim">
@@ -142,8 +144,8 @@
 							3
 						)} / 평균 {data.mean.toFixed(3)} / 기준 {Number.isFinite(split.cut)
 							? split.cut.toFixed(3)
-							: '—'} · z {z.toFixed(1)}</span
-					>
+							: '—'} · z {z.toFixed(1)}
+					</span>
 				{/if}
 			</p>
 			{#if showWeak && split.weak.length > 0}<PhotoGrid items={split.weak} {ctx} />{/if}

@@ -34,35 +34,33 @@
 			({ update }) =>
 				update({ reset: false })}
 	>
-		<label class="field"
-			><span>제목</span><input type="text" name="title" value={c.title} required /></label
-		>
-		<label class="field"
-			><span>서문 (마크다운)</span><input
-				type="text"
-				name="statement"
-				value={c.statementMd ?? ''}
-			/></label
-		>
+		<label class="field">
+			<span>제목</span><input type="text" name="title" value={c.title} required />
+		</label>
+		<label class="field">
+			<span>서문 (마크다운)</span><input type="text" name="statement" value={c.statementMd ?? ''} />
+		</label>
 		<div class="cols">
-			<label class="field"
-				><span>정렬</span>
+			<label class="field">
+				<span>정렬</span>
 				<select name="sort">
-					{#if c.kind === 'manual'}<option value="manual" selected={c.sort === 'manual'}
-							>수동 순서</option
-						>{/if}
+					{#if c.kind === 'manual'}<option value="manual" selected={c.sort === 'manual'}>
+							수동 순서
+						</option>{/if}
 					<option value="taken_asc" selected={c.sort === 'taken_asc'}>촬영순</option>
 					<option value="taken_desc" selected={c.sort === 'taken_desc'}>최신순</option>
 				</select>
 			</label>
-			<label class="field"
-				><span>공개</span>
-				<select name="visibility"
-					><option value="public" selected={c.visibility === 'public'}>공개</option><option
+			<label class="field">
+				<span>공개</span>
+				<select name="visibility">
+					<option value="public" selected={c.visibility === 'public'}>공개</option><option
 						value="hidden"
-						selected={c.visibility === 'hidden'}>숨김</option
-					></select
-				>
+						selected={c.visibility === 'hidden'}
+					>
+						숨김
+					</option>
+				</select>
 			</label>
 		</div>
 		<button class="btn primary" type="submit">저장</button>
@@ -105,17 +103,22 @@
 						</form>
 					{/if}
 					<form method="POST" action="?/cover" use:enhance>
-						<input type="hidden" name="photoId" value={it.id} /><button type="submit" title="커버로"
-							>{c.coverPhotoId === it.id ? '커버' : '커버로'}</button
+						<input type="hidden" name="photoId" value={it.id} /><button
+							type="submit"
+							title="커버로"
 						>
+							{c.coverPhotoId === it.id ? '커버' : '커버로'}
+						</button>
 					</form>
 					{#if c.kind === 'manual'}
 						<form method="POST" action="?/remove" use:enhance>
 							<input type="hidden" name="photoId" value={it.id} /><button
 								type="submit"
 								class="danger"
-								title="빼기">×</button
+								title="빼기"
 							>
+								×
+							</button>
 						</form>
 					{/if}
 				</div>

@@ -16,7 +16,7 @@ export type SourceFile = { id: string; kind: string; absPath: string; rotation?:
 const run = promisify(execFile);
 
 /** sharp(내장 libvips)가 못 읽는 HEIC(HEVC)·JPEG XL 은 디코더 CLI 로 PNG 를 만들어 쓴다. PNG 에 ICC 가 들어가서
- *  P3·AdobeRGB 로 내보낸 사진도 색이 맞는다. 이미지에 libheif-examples(heif-convert)·libjxl-tools(djxl)가 있다. */
+ *  P3·AdobeRGB 로 내보낸 사진도 색이 맞는다. 이미지에 libheif-examples(heif-dec)·libjxl-tools(djxl)가 있다. */
 async function decodeToPng(file: SourceFile, dir: string): Promise<string> {
 	const out = path.join(dir, `source-${process.pid}.decoded.png`);
 	await rm(out, { force: true });

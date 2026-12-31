@@ -18,10 +18,10 @@
 			<tbody>
 				{#each data.collections as c (c.id)}
 					<tr>
-						<td class="lead"
-							><a href={`/admin/collections/${c.id}`}>{c.title}</a>
-							<div class="path">/c/{c.slug}</div></td
-						>
+						<td class="lead">
+							<a href={`/admin/collections/${c.id}`}>{c.title}</a>
+							<div class="path">/c/{c.slug}</div>
+						</td>
 						<td class="mono">{c.kind === 'smart' ? '스마트' : '수동'}</td>
 						<td class="mono">{c.count}</td>
 						<td class="mono">{c.visibility === 'public' ? '공개' : '숨김'}</td>
@@ -37,8 +37,10 @@
 							>
 								<input type="hidden" name="id" value={c.id} /><button
 									class="btn danger"
-									type="submit">삭제</button
+									type="submit"
 								>
+									삭제
+								</button>
 							</form>
 						</td>
 					</tr>
@@ -50,70 +52,70 @@
 	<h2>새 컬렉션</h2>
 	<form method="POST" action="?/create" class="create">
 		<label class="field"><span>제목</span><input type="text" name="title" required /></label>
-		<label class="field"
-			><span>서문 (마크다운, 선택)</span><input type="text" name="statement" /></label
-		>
+		<label class="field">
+			<span>서문 (마크다운, 선택)</span><input type="text" name="statement" />
+		</label>
 		<div class="cols">
-			<label class="field"
-				><span>종류</span>
+			<label class="field">
+				<span>종류</span>
 				<select name="kind" bind:value={kind}>
 					<option value="manual">수동 (직접 고름)</option>
 					<option value="smart">스마트 (규칙)</option>
 				</select>
 			</label>
-			<label class="field"
-				><span>정렬</span>
+			<label class="field">
+				<span>정렬</span>
 				<select name="sort">
 					{#if kind === 'manual'}<option value="manual">수동 순서</option>{/if}
 					<option value="taken_asc">촬영순 (오래된 것부터)</option>
 					<option value="taken_desc">최신순</option>
 				</select>
 			</label>
-			<label class="field"
-				><span>공개</span>
-				<select name="visibility"
-					><option value="public">공개</option><option value="hidden">숨김</option></select
-				>
+			<label class="field">
+				<span>공개</span>
+				<select name="visibility">
+					<option value="public">공개</option><option value="hidden">숨김</option>
+				</select>
 			</label>
 		</div>
 		{#if kind === 'smart'}
 			<div class="cols rule">
-				<label class="field"
-					><span>매체</span>
-					<select name="medium"
-						><option value="">전부</option><option value="film">필름</option><option value="digital"
-							>디지털</option
-						></select
-					>
+				<label class="field">
+					<span>매체</span>
+					<select name="medium">
+						<option value="">전부</option><option value="film">필름</option><option value="digital">
+							디지털
+						</option>
+					</select>
 				</label>
-				<label class="field"
-					><span>컷</span>
-					<select name="tier"
-						><option value="">전부</option><option value="A">A컷만</option><option value="B"
-							>B컷만</option
-						></select
-					>
+				<label class="field">
+					<span>컷</span>
+					<select name="tier">
+						<option value="">전부</option><option value="A">A컷만</option><option value="B">
+							B컷만
+						</option>
+					</select>
 				</label>
-				<label class="field"
-					><span>라이브러리</span>
-					<select name="sourceId"
-						><option value="">전부</option>{#each data.sources as s (s.id)}<option value={s.id}
-								>{s.name}</option
-							>{/each}</select
-					>
+				<label class="field">
+					<span>라이브러리</span>
+					<select name="sourceId">
+						<option value="">전부</option>{#each data.sources as s (s.id)}<option value={s.id}>
+								{s.name}
+							</option>{/each}
+					</select>
 				</label>
-				<label class="field"
-					><span>연도</span><input
+				<label class="field">
+					<span>연도</span><input
 						type="text"
 						name="year"
 						inputmode="numeric"
 						placeholder="예: 2025"
-					/></label
-				>
+					/>
+				</label>
 			</div>
-			<label class="check mono"
-				><input type="checkbox" name="seriesByFolder" checked /> 폴더(롤)마다 시리즈로 나누기</label
-			>
+			<label class="check mono">
+				<input type="checkbox" name="seriesByFolder" checked /> 폴더(롤)마다 시리즈로 나누기
+			</label>
 		{/if}
 		<button class="btn primary" type="submit">만들기</button>
 	</form>
