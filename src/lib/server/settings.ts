@@ -1,4 +1,4 @@
-// 앱 설정: settings 테이블(jsonb) + 기본값. 관리자 페이지에서 바꾸고 DB 에 남는다 (docs/DESIGN.md §8.1).
+// 앱 설정: settings 테이블(jsonb) + 기본값. 관리자 페이지에서 바꾸고 DB 에 남는다.
 import { eq } from 'drizzle-orm';
 import type { Db } from './db';
 import { settings } from './db/schema';

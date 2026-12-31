@@ -1,38 +1,21 @@
+# Portainer 웹 에디터에 그대로 붙여넣는다. ${...} 값은 .env.example 참고.
 name: showmethepicture
-
-# 이 파일은 Portainer 웹 에디터(Stacks → Add stack → Web editor)에 그대로 붙여넣는 용도다.
-# 이미지는 GitHub Actions 가 ghcr.io/nr2bj/showmethepicture 로 올린 것을 받으므로 레포 클론이 필요 없다.
-# ${...} 자리는 Portainer 의 Environment variables 로 채워도 되고, 그냥 값으로 바꿔 써도 된다.
-#
-# 설정의 경계 (docs/DESIGN.md §8.1)
-#  - 여기에는 "인프라"만: 마운트 경로, DB 비밀번호, 이미지 태그.
-#  - 사진 폴더(Source) 등록, 사이트 제목, 공개 정책, 검색 모델 같은 "앱 설정"은 관리자 페이지에서 바꾸고
-#    DB(db-data 볼륨)에 저장된다. 재배포해도 유지된다.
-#  - PHOTOS_HOST_PATH 는 넓게(풀 전체 또는 photo123 의 부모) 잡고, 실제 폴더는 앱 안 폴더 선택기로 고른다.
-#
-# 새 이미지가 올라오면 Portainer 에서 스택의 "Pull and redeploy" 한 번이면 된다.
-# TLS·도메인은 이 스택 밖의 reverse proxy(예: Proxmox LXC 의 Caddy)가 맡고, app 의 3000 포트로 프록시한다.
-# 외부 프록시가 없으면 compose.caddy.yaml 을 겹쳐 쓴다.
-# 소스에서 직접 빌드하려면: docker compose -f compose.yaml -f compose.build.yaml up -d --build
 
 x-app: &app
   image: ghcr.io/nr2bj/showmethepicture:${APP_TAG:-latest}
   environment:
     NODE_ENV: production
     PORT: '3000'
-    # 앱의 공개 주소는 https://<요청의 Host> 로 정해진다 — https 도메인으로 접속할 것.
-    # ORIGIN 은 넣지 않는다: 넣으면 그 값으로 고정돼, 접속 주소와 다르면(도메인 변경, http/https) 로그인이 403 으로 막힌다
+    # ORIGIN 은 넣지 않는다 — 접속 주소와 다르면 로그인이 403 으로 막힌다
     DATABASE_URL: postgres://${POSTGRES_USER:-smtp}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smtp}
     PHOTOS_ROOT: /photos
     CACHE_DIR: /cache
-    # 기본은 이 스택의 ml 서비스. 이미 돌고 있는 Immich 의 machine-learning 을 같이 쓰려면 그 주소로 (README '검색' 참고)
+    # Immich 의 machine-learning 을 같이 쓰려면 그 주소로 (ml 서비스는 빼도 된다)
     ML_URL: ${ML_URL:-http://ml:3003}
-    # ml-cache 볼륨을 app 에도 붙여 설정 화면에서 받아 둔 모델을 보고 지울 수 있게 (선택)
     ML_CACHE_DIR: /mlcache
-    # 컨테이너가 이 uid/gid 로 돈다. 사진 파일을 읽을 수 있고 캐시에 쓸 수 있어야 한다.
     PUID: ${PUID:-1000}
     PGID: ${PGID:-1000}
-    # 프록시 뒤에서 클라이언트 IP 를 보기 위해 (로그인 시도 제한). caddy 는 X-Forwarded-For 를 붙인다.
+    # 프록시 뒤에서 접속자 IP 를 보기 위해 (로그인 시도 제한)
     ADDRESS_HEADER: X-Forwarded-For
     XFF_DEPTH: '1'
   volumes:
@@ -43,7 +26,7 @@ x-app: &app
 
 services:
   db:
-    # 데비안 버전까지 고정한다 — pg17 만 쓰면 베이스가 바뀔 때 glibc 정렬 규칙이 달라져 인덱스를 다시 만들어야 한다
+    # 데비안 버전까지 고정 — 베이스가 바뀌면 정렬 규칙이 달라져 인덱스를 다시 만들어야 한다
     image: pgvector/pgvector:pg17-trixie
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-smtp}
@@ -60,10 +43,9 @@ services:
 
   app:
     <<: *app
-    # 기동 시 마이그레이션 적용 후 SvelteKit 서버 시작
     command: ['sh', '-c', 'node --import tsx src/lib/server/db/migrate.ts && node build']
     ports:
-      - '${APP_PORT:-3000}:3000' # 외부 reverse proxy 가 여기로 프록시
+      - '${APP_PORT:-3000}:3000'
     depends_on:
       db:
         condition: service_healthy
@@ -76,16 +58,13 @@ services:
         condition: service_healthy
 
   ml:
-    # Immich 의 ML 서비스를 임베딩 엔진으로 재사용. OpenVINO 빌드가 /dev/dri 로 Intel Arc A380 을 쓴다.
+    # 검색용 모델 서버. Intel GPU(/dev/dri)를 쓴다
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_ML_VERSION:-release}-openvino
-    # app 과 같은 PUID 로 돈다 — 받은 모델이 그 소유가 되어 설정에서 바로 지울 수 있고, nvtop 에도 그 사용자로 보인다.
-    # GPU 장치 /dev/dri/renderD128 은 호스트의 render 그룹 소유라 그 gid 가 필요하다: stat -c %g /dev/dri/renderD128
     user: '${PUID:-1000}:${PGID:-1000}'
     group_add:
       - '${RENDER_GID:?set RENDER_GID (stat -c %g /dev/dri/renderD128)}'
       - '${VIDEO_GID:-44}'
     environment:
-      # 마지막 요청 뒤 모델을 메모리·VRAM 에서 내리기까지 초 (Immich 기본 300). 0 이면 안 내린다 — 검색 첫 응답이 빠른 대신 VRAM 을 계속 쓴다.
       MACHINE_LEARNING_MODEL_TTL: ${ML_MODEL_TTL:-300}
     devices:
       - /dev/dri:/dev/dri

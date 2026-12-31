@@ -1,4 +1,4 @@
-// 원본 ↔ 보정 페어링 (docs/DESIGN.md §3.3).
+// 원본 ↔ 보정 페어링.
 // 보정 파일 하나에 대해 원본 후보를 모으고 점수를 매겨 자동 연결 / 검토 큐 / 미페어링을 가른다.
 import path from 'node:path';
 import { and, between, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';

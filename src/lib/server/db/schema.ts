@@ -1,4 +1,4 @@
-// docs/DESIGN.md §5 의 데이터 모델. 변경 후 `pnpm db:generate` 로 마이그레이션을 만든다.
+// 데이터 모델. 변경 후 `pnpm db:generate` 로 마이그레이션을 만든다.
 import {
 	pgTable,
 	pgView,

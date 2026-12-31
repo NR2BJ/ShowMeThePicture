@@ -1,5 +1,5 @@
 // 벡터로 가까운 사진 찾기 (검색·비슷한 사진의 공통 경로) + 허브 억제. SvelteKit 설정(./config)에 묶이지 않아
-// 워커·점검 스크립트(scripts/hub-check.ts)에서도 바로 쓴다.
+// 워커에서도 바로 쓴다.
 import { and, desc, eq, ne, sql, type SQL } from 'drizzle-orm';
 import { cosine } from '#lib/search.ts';
 import type { Db } from './db';

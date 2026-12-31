@@ -3,7 +3,7 @@
    (utilities 레이어라 우리 스타일보다 셈)에 덮여 폰에서 표가 카드로 안 쌓였다. .grid, .inline 도 같은 이유. */
 @source not inline('{table,grid,inline}');
 
-/* 디자인 토큰 (docs/DESIGN.md §7). Tailwind 유틸리티(bg-bg, text-ink, font-serif …)와
+/* 디자인 토큰. Tailwind 유틸리티(bg-bg, text-ink, font-serif …)와
    CSS 변수(var(--color-bg) …) 양쪽으로 쓸 수 있다. */
 @theme {
 	--color-bg: #0b0b0a; /* 암실. 순흑 아님 */
