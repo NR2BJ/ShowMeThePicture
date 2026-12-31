@@ -18,7 +18,7 @@ SvelteKit 3(Svelte 5) · TypeScript · Tailwind v4 · PostgreSQL 17 + pgvector �
 
 1. `main` 에 push 하면 GitHub Actions 가 `ghcr.io/nr2bj/showmethepicture:latest` 를 만든다 (`sha-…`, `v*` 태그도). 레포가 public 이라 pull 에 인증이 필요 없다.
 2. Portainer → Stacks → Add stack → **Web editor** 에 [compose.yaml](compose.yaml) 을 붙여넣는다. `${...}` 자리는 아래 Environment variables 에 넣어도 되고 그냥 값으로 바꿔 써도 된다 (`PHOTOS_HOST_PATH`, `CACHE_HOST_PATH`, `POSTGRES_PASSWORD`, `RENDER_GID` = `stat -c %g /dev/dri/renderD128` 의 값, 필요하면 `APP_PORT`, `ML_MODEL_TTL`). 이후 수정도 Portainer 에서 바로 한다. 레포의 compose 는 템플릿일 뿐 고정이 아니다.
-3. 외부 reverse proxy(예: Proxmox LXC 의 Caddy)에서 https 도메인을 app 으로 넘긴다. 앱은 자기 주소를 `https://<요청의 Host>` 로 정하므로(SvelteKit adapter-node 6 은 `ORIGIN` 환경변수를 읽지 않는다) 프록시가 Host 를 그대로 넘기면 된다(Caddy 기본값).
+3. 외부 reverse proxy(예: Proxmox LXC 의 Caddy)에서 https 도메인을 app 으로 넘긴다. 앱은 자기 주소를 `https://<요청의 Host>` 로 정하므로(도메인을 바꿔도 앱 설정은 그대로. `ORIGIN` 환경변수는 넣지 않는다 — 넣으면 그 주소로 고정돼, 접속 주소와 다르면 로그인이 `Cross-site POST form submissions are forbidden` 으로 막힌다) 프록시가 Host 를 그대로 넘기면 된다(Caddy 기본값).
    ```
    photos.example.com {
        encode zstd gzip

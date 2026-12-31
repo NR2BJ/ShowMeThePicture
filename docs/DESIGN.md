@@ -219,7 +219,7 @@ v0.1의 FastAPI + 별도 프론트 안을 버린 이유: 언어 둘, 툴체인 �
 compose 핵심:
 
 - `app`/`worker`: `volumes: [ "${PHOTOS_HOST_PATH}:/photos:ro", "${CACHE_HOST_PATH}:/cache" ]` — 캐시는 VM의 SSD 경로.
-- `app`: `ports: ["${APP_PORT:-3000}:3000"]`, `ORIGIN` 은 공개 URL. 컨테이너는 entrypoint 가 `PUID`/`PGID`(기본 1000:1000)로 권한을 내려 실행 — 사진 파일 소유자와 맞춘다.
+- `app`: `ports: ["${APP_PORT:-3000}:3000"]`, 공개 주소는 요청의 Host 로 정한다(`ORIGIN` 은 넣지 않는다). 컨테이너는 entrypoint 가 `PUID`/`PGID`(기본 1000:1000)로 권한을 내려 실행 — 사진 파일 소유자와 맞춘다.
 - `ml`: `devices: ["/dev/dri:/dev/dri"]`만 있으면 된다(컨테이너가 root로 돌아 `group_add` 불필요). VM에서 `card0`, `card1`, `renderD128` 확인됨. 모델 캐시 볼륨.
 - `app`은 텍스트 임베딩(검색 질의)만 `ml`에 직접 요청, 이미지 임베딩은 `worker`가.
 
@@ -325,7 +325,7 @@ GET   /media/{file_id}/original                  관리자만
 
 ### 8.1 설정의 경계와 배포 흐름
 
-- **compose + 환경변수 = 인프라만**: `PHOTOS_HOST_PATH`, `CACHE_HOST_PATH`, `POSTGRES_*`, `ORIGIN`, `APP_PORT`, `APP_TAG`, `IMMICH_ML_VERSION`. 이게 전부다.
+- **compose + 환경변수 = 인프라만**: `PHOTOS_HOST_PATH`, `CACHE_HOST_PATH`, `POSTGRES_*`, `APP_PORT`, `APP_TAG`, `IMMICH_ML_VERSION`. 이게 전부다.
 - **관리자 페이지 = 앱 설정 전부**: Source 등록(폴더 선택기), 사이트 제목·About, 랜딩 모드, 게스트 최대 해상도, GPS·랜딩 컷, 검색 모델, 스캔 주기. `settings` 테이블과 `sources` 테이블에 저장되어 `db-data` 볼륨에 남는다. 재배포·이미지 업데이트에 영향받지 않는다. 세션 서명 키도 첫 기동 때 생성해 DB 에 둔다(환경변수 불필요).
 - 배포: `main` push → GitHub Actions → `ghcr.io/nr2bj/showmethepicture:latest`(+ `sha-…`, `v*`). Portainer 에서는 **웹 에디터 스택**에 `compose.yaml` 을 붙여넣고 값만 바꾼다 — 레포의 compose 는 템플릿이지 고정이 아니며, 이후 수정은 Portainer 에서 한다. 새 이미지는 스택의 "Pull and redeploy" 로 받는다. 자동화를 원하면 Repository 스택(GitOps) + 레포 Secrets `PORTAINER_WEBHOOK` 조합이 선택지.
 - `compose.yaml` 에는 `build:` 를 두지 않는다(웹 에디터 스택은 빌드 컨텍스트가 없어 실패). 소스 빌드는 `compose.build.yaml` override: `docker compose -f compose.yaml -f compose.build.yaml up --build`.

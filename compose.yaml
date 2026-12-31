@@ -20,7 +20,8 @@ x-app: &app
   environment:
     NODE_ENV: production
     PORT: '3000'
-    # 앱의 공개 주소는 https://<요청의 Host> 로 정해진다(adapter-node 6 은 ORIGIN 을 읽지 않음) — https 도메인으로 접속할 것
+    # 앱의 공개 주소는 https://<요청의 Host> 로 정해진다 — https 도메인으로 접속할 것.
+    # ORIGIN 은 넣지 않는다: 넣으면 그 값으로 고정돼, 접속 주소와 다르면(도메인 변경, http/https) 로그인이 403 으로 막힌다
     DATABASE_URL: postgres://${POSTGRES_USER:-smtp}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smtp}
     PHOTOS_ROOT: /photos
     CACHE_DIR: /cache
