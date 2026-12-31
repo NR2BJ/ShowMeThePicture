@@ -1,5 +1,5 @@
 <script lang="ts">
-	// 아카이브 필터 바: 매체·컷은 집합 토글(비어 있음 = 전체), 카메라·렌즈·필름은 하나 고르기. 바꾸면 주소가 바뀌고 목록이 처음부터 다시 선다.
+	// 아카이브 필터 바: 컷은 집합 토글, 매체·공개 여부는 둘 중 하나(비어 있음 = 전체), 카메라·렌즈·필름은 하나 고르기. 바꾸면 주소가 바뀌고 목록이 처음부터 다시 선다.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -35,7 +35,7 @@
 	function apply(next: ArchiveFilter) {
 		void goto(hrefFor(next));
 	}
-	// 집합 토글: 아무것도 안 골랐으면(전체) 누른 것만, 이미 고른 걸 다시 누르면 빼고, 전부 고르면 다시 전체
+	// 집합 토글(컷): 아무것도 안 골랐으면(전체) 누른 것만, 이미 고른 걸 다시 누르면 빼고, 전부 고르면 다시 전체
 	function toggle<T extends string>(
 		all: readonly T[],
 		cur: T[] | undefined,
@@ -47,6 +47,9 @@
 		else set.add(v);
 		return set.size === 0 || set.size === all.length ? undefined : all.filter((x) => set.has(x));
 	}
+	// 겹칠 수 없는 축(필름/디지털, 공개/숨김): 다른 쪽을 누르면 그쪽으로 바뀌고, 고른 것을 다시 눌러야 꺼진다
+	const one = <T extends string>(cur: T[] | undefined, v: T): T[] | undefined =>
+		cur?.includes(v) ? undefined : [v];
 	const mediumOn = (m: MediumKey) => !!filter.medium?.length && filter.medium.includes(m);
 	const kindOn = (k: KindKey) => !!filter.kind?.length && filter.kind.includes(k);
 	const visOn = (v: VisKey) => !!filter.vis?.length && filter.vis.includes(v);
@@ -94,7 +97,8 @@
 	<span aria-hidden="true">{open ? '▴' : '▾'}</span></button
 >
 <div class="filters mono" class:open aria-label="필터">
-	{#if mediums.length > 1}
+	<!-- 고른 매체는 다른 필터 때문에 반대쪽이 0장이 돼도 남긴다 — 다시 눌러 끌 수 있게 -->
+	{#if mediums.length > 1 || filter.medium}
 		<div class="group" role="group" aria-label="매체">
 			{#each mediums as m (m)}
 				<button
@@ -103,7 +107,7 @@
 					class:on={mediumOn(m)}
 					class:empty={!facets.medium[m]}
 					aria-pressed={mediumOn(m)}
-					onclick={() => apply({ ...filter, medium: toggle(MEDIUMS, filter.medium, m) })}
+					onclick={() => apply({ ...filter, medium: one(filter.medium, m) })}
 					>{MEDIUM_LABEL[m]} <span class="n">{facets.medium[m]}</span></button
 				>
 			{/each}
@@ -124,7 +128,7 @@
 			{/each}
 		</div>
 	{/if}
-	<!-- 관리자만: 공개/숨김. 0장이어도 둘 다 늘 보인다. 하나만 의미가 있어(둘 다 = 전체) 다른 쪽을 누르면 그쪽으로 바뀐다 -->
+	<!-- 관리자만: 공개/숨김. 0장이어도 둘 다 늘 보인다. -->
 	{#if admin && showVis}
 		<div class="group" role="group" aria-label="공개 여부">
 			{#each VISES as v (v)}
@@ -134,7 +138,7 @@
 					class:on={visOn(v)}
 					class:empty={!facets.vis[v]}
 					aria-pressed={visOn(v)}
-					onclick={() => apply({ ...filter, vis: visOn(v) ? undefined : [v] })}
+					onclick={() => apply({ ...filter, vis: one(filter.vis, v) })}
 					>{VIS_LABEL[v]} <span class="n">{facets.vis[v]}</span></button
 				>
 			{/each}
